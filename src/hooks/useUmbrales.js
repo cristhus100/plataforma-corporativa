@@ -12,7 +12,7 @@ const UMBRALES_DEFAULT_FILTRO = { PROXIMO: 80, CRITICO: 100, VENCIDO: 120 }
  * PROXIMO = 67% del intervalo, CRITICO = 83%, VENCIDO = 100%.
  * Ejemplo: intervalo 600h → { PROXIMO: 400, CRITICO: 500, VENCIDO: 600 }
  */
-function derivarUmbrales(total) {
+export function derivarUmbrales(total) {
   return {
     PROXIMO: Math.round(total * 0.67),
     CRITICO: Math.round(total * 0.83),

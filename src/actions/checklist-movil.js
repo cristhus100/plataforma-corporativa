@@ -1,19 +1,41 @@
 /**
- * SERVER ACTIONS — Checklist y tanqueos desde código QR (cabina).
+ * SERVER ACTIONS — Formularios públicos por código QR (cabina).
  *
- * Operaciones públicas (sin sesión de usuario) que escriben en BD
- * usando el rol de servicio (service role), que bypassa RLS.
+ * Operaciones sin sesión de usuario que escriben en BD usando el rol de
+ * servicio (service role), que bypassa RLS. Por eso aquí:
+ *   - se valida todo con Zod (campos exactos, rangos razonables),
+ *   - los valores "de referencia" (horómetro/km inicial) se leen de la BD,
+ *     nunca se confían al cliente,
+ *   - solo se devuelven los campos que la pantalla necesita,
+ *   - hay límite de envíos por IP,
+ *   - los errores internos se registran en el servidor y al usuario se le
+ *     muestra un mensaje genérico.
  */
 
 'use server'
 
 import { revalidatePath } from 'next/cache'
+import { headers } from 'next/headers'
 import { z } from 'zod'
 import { validate } from './helpers'
 import { createServiceClient } from '@/lib/supabase/service'
 import { CHECKLIST_ITEMS } from '@/lib/utils/checklist'
+import { hoyColombia, validarFechaTurno } from '@/lib/utils/fecha'
+import { limiteExcedido } from '@/lib/seguridad/rate-limit'
 
+const ERROR_GENERICO = 'No se pudo guardar el registro. Intenta de nuevo o avisa al administrador.'
+const ERROR_LIMITE = 'Demasiados envíos seguidos. Espera unos minutos e intenta de nuevo.'
+
+// ─── Esquemas ────────────────────────────────────────────────
+
+const idSchema = z.coerce.number().int().positive()
 const estadoSchema = z.enum(['bien', 'regular', 'mal'])
+const nombreOperador = z.string().trim()
+  .min(2, 'Ingresa el nombre del operador (mínimo 2 caracteres)')
+  .max(100, 'Nombre demasiado largo')
+const cedulaOperador = z.string().trim().max(20, 'Cédula demasiado larga').optional().nullable()
+const turnoSchema = z.enum(['A', 'B', 'C'])
+const galonesSchema = z.number().positive('Ingresa una cantidad válida de galones').max(2000, 'Cantidad de galones no válida')
 
 // Esquema de los 15 ítems del checklist (exactamente las claves de la tabla)
 const itemsSchema = z.object(
@@ -21,59 +43,112 @@ const itemsSchema = z.object(
 )
 
 const checklistSchema = z.object({
-  maquinariaId: z.number().int().positive(),
-  operador_nombre: z.string().trim().min(2, 'Ingresa el nombre del operador (mínimo 2 caracteres)'),
+  maquinariaId: idSchema,
+  operador_nombre: nombreOperador,
   items: itemsSchema,
   observaciones: z.string().trim().max(500).optional().nullable(),
 })
 
 const tanqueoSchema = z.object({
-  maquinariaId: z.number().int().positive(),
-  operador_nombre: z.string().trim().min(2, 'Ingresa el nombre del operador'),
-  operador_cedula: z.string().trim().optional().nullable(),
-  turno: z.enum(['A', 'B', 'C']).optional(),
-  galones: z.number().positive('Ingresa una cantidad válida de galones'),
+  maquinariaId: idSchema,
+  operador_nombre: nombreOperador,
+  operador_cedula: cedulaOperador,
+  turno: turnoSchema.optional(),
+  galones: galonesSchema,
 })
 
-const hoyStr = () => new Date().toISOString().split('T')[0]
+const horometroSchema = z.object({
+  maquinariaId: idSchema,
+  operador_nombre: nombreOperador,
+  operador_cedula: cedulaOperador,
+  turno: turnoSchema,
+  fecha: z.string(),
+  horometro_final: z.number().positive('Ingresa el horómetro final').max(10_000_000),
+  tanqueo_galones: galonesSchema.optional().nullable(),
+  condicion_filtro_aire: z.enum(['buena', 'regular', 'critica']).optional().nullable(),
+})
+
+const kilometrajeSchema = z.object({
+  vehiculoId: idSchema,
+  operador_nombre: nombreOperador,
+  operador_cedula: cedulaOperador,
+  turno: turnoSchema,
+  fecha: z.string(),
+  kilometraje_final: z.number().positive('Ingresa el kilometraje final').max(100_000_000),
+  tanqueo_galones: galonesSchema.optional().nullable(),
+})
+
+// Diferencias máximas por registro (evita errores de digitación)
+const MAX_HORAS_POR_REGISTRO = 1000
+const MAX_KM_POR_REGISTRO = 5000
+
+// ─── Helpers ─────────────────────────────────────────────────
+
+async function limitePorIp(accion, max = 20, ventanaMs = 10 * 60_000) {
+  const h = await headers()
+  const ip = h.get('x-forwarded-for')?.split(',')[0]?.trim() || h.get('x-real-ip') || 'desconocida'
+  return limiteExcedido(`qr:${accion}:${ip}`, max, ventanaMs)
+}
+
+function fallo(contexto, err) {
+  console.error(`[qr-cabina] ${contexto}:`, err)
+  return { success: false, error: ERROR_GENERICO }
+}
+
+async function leerIntervalos(supabase) {
+  const { data } = await supabase
+    .from('configuracion_alertas')
+    .select('intervalo_cambio_aceite, intervalo_cambio_filtros')
+    .limit(1)
+    .maybeSingle()
+  return {
+    aceite: data?.intervalo_cambio_aceite || 300,
+    filtros: data?.intervalo_cambio_filtros || 120,
+  }
+}
+
+// ─── Maquinaria ──────────────────────────────────────────────
 
 /**
- * Carga los datos de la máquina para la página QR móvil.
- * Incluye si ya existe checklist registrado hoy.
+ * Carga los datos de la máquina para las páginas QR (checklist y horómetro).
+ * Solo devuelve los campos que se muestran en cabina.
  */
 export async function obtenerMaquinariaMovil(maquinariaId) {
   try {
+    const id = idSchema.safeParse(maquinariaId)
+    if (!id.success) return { success: false, error: 'Código QR inválido' }
+
+    if (await limitePorIp('leer', 120)) return { success: false, error: ERROR_LIMITE }
+
     const supabase = createServiceClient()
 
     const { data, error } = await supabase
       .from('maquinaria')
-      .select('id, nombre, codigo_interno, horometro_actual, estado')
-      .eq('id', maquinariaId)
-      .single()
-
-    if (error || !data) {
-      return { success: false, error: error?.message || 'Equipo no encontrado' }
-    }
-
-    const hoy = hoyStr()
-    const { data: checklistHoy } = await supabase
-      .from('checklist_diario_maquinaria')
-      .select('operador_nombre, total_fallas, fecha')
-      .eq('maquinaria_id', maquinariaId)
-      .eq('fecha', hoy)
-      .limit(1)
+      .select('id, nombre, codigo_interno, horometro_actual, estado, ultimo_cambio_aceite_horometro, ultima_condicion_filtro_aire')
+      .eq('id', id.data)
       .maybeSingle()
+
+    if (error) return fallo('obtenerMaquinariaMovil', error)
+    if (!data) return { success: false, error: 'Equipo no encontrado' }
+
+    const [{ data: checklistHoy }, intervalos] = await Promise.all([
+      supabase
+        .from('checklist_diario_maquinaria')
+        .select('operador_nombre, total_fallas, fecha')
+        .eq('maquinaria_id', id.data)
+        .eq('fecha', hoyColombia())
+        .limit(1)
+        .maybeSingle(),
+      leerIntervalos(supabase),
+    ])
 
     return {
       success: true,
-      maquinaria: {
-        ...data,
-        checklist_hoy: checklistHoy ?? null,
-      },
+      maquinaria: { ...data, checklist_hoy: checklistHoy ?? null },
+      intervalos,
     }
   } catch (err) {
-    console.error('[checklist-movil] obtenerMaquinariaMovil:', err)
-    return { success: false, error: err instanceof Error ? err.message : 'Error inesperado' }
+    return fallo('obtenerMaquinariaMovil', err)
   }
 }
 
@@ -82,64 +157,56 @@ export async function obtenerMaquinariaMovil(maquinariaId) {
  */
 export async function guardarChecklistMovil(datos) {
   try {
+    if (await limitePorIp('checklist')) return { success: false, error: ERROR_LIMITE }
+
     const validacion = await validate(checklistSchema, datos)
     if (!validacion.success) return { success: false, error: validacion.error }
 
     const { maquinariaId, operador_nombre, items, observaciones } = validacion.data
     const supabase = createServiceClient()
+    const hoy = hoyColombia()
 
-    const hoy = hoyStr()
-
-    // Evita registros duplicados (doble envio del QR, refresco accidental o fuerza bruta)
-    const { data: existente } = await supabase
-      .from('checklist_diario_maquinaria')
-      .select('id')
-      .eq('maquinaria_id', maquinariaId)
-      .eq('fecha', hoy)
+    const { data: maquina } = await supabase
+      .from('maquinaria')
+      .select('horometro_actual')
+      .eq('id', maquinariaId)
       .maybeSingle()
 
-    if (existente) {
+    if (!maquina) return { success: false, error: 'Equipo no encontrado' }
+
+    const { error } = await supabase.from('checklist_diario_maquinaria').insert([{
+      maquinaria_id: maquinariaId,
+      operador_nombre,
+      fecha: hoy,
+      horometro: maquina.horometro_actual ?? null,
+      ...items,
+      total_fallas: Object.values(items).filter((v) => v === 'mal').length,
+      observaciones: observaciones || null,
+    }])
+
+    // 23505 = violación de UNIQUE (maquinaria_id, fecha): ya hay checklist hoy
+    if (error?.code === '23505') {
       return {
         success: false,
         error: 'Ya existe un checklist registrado para este equipo hoy.',
         duplicado: true,
       }
     }
-
-    const { data: maquina } = await supabase
-      .from('maquinaria')
-      .select('horometro_actual')
-      .eq('id', maquinariaId)
-      .single()
-
-    const insertData = {
-      maquinaria_id: maquinariaId,
-      operador_nombre,
-      fecha: hoy,
-      horometro: maquina?.horometro_actual ?? null,
-      ...items,
-      total_fallas: Object.values(items).filter((v) => v === 'mal').length,
-      observaciones: observaciones || null,
-    }
-
-    const { error } = await supabase.from('checklist_diario_maquinaria').insert([insertData])
-
-    if (error) return { success: false, error: error.message }
+    if (error) return fallo('guardarChecklistMovil', error)
 
     const { error: errMaq } = await supabase
       .from('maquinaria')
       .update({ ultimo_checklist_diario: hoy })
       .eq('id', maquinariaId)
 
-    if (errMaq) return { success: false, error: errMaq.message }
+    if (errMaq) return fallo('guardarChecklistMovil (maquinaria)', errMaq)
 
     revalidatePath(`/maquinaria/${maquinariaId}`)
     revalidatePath('/maquinaria')
 
     return { success: true }
   } catch (err) {
-    console.error('[checklist-movil] guardarChecklistMovil:', err)
-    return { success: false, error: err instanceof Error ? err.message : 'Error inesperado' }
+    return fallo('guardarChecklistMovil', err)
   }
 }
 
@@ -148,45 +215,198 @@ export async function guardarChecklistMovil(datos) {
  */
 export async function guardarTanqueoMovil(datos) {
   try {
+    if (await limitePorIp('tanqueo')) return { success: false, error: ERROR_LIMITE }
+
     const validacion = await validate(tanqueoSchema, datos)
     if (!validacion.success) return { success: false, error: validacion.error }
 
     const { maquinariaId, operador_nombre, operador_cedula, turno, galones } = validacion.data
     const supabase = createServiceClient()
 
-    const hoy = hoyStr()
-
     const { data: maquina } = await supabase
       .from('maquinaria')
       .select('horometro_actual')
       .eq('id', maquinariaId)
-      .single()
+      .maybeSingle()
 
     if (!maquina) return { success: false, error: 'Equipo no encontrado' }
 
     const horometro = maquina.horometro_actual ?? 0
 
-    const insertData = {
+    const { error } = await supabase.from('registros_horometro').insert([{
       maquinaria_id: maquinariaId,
-      operador_nombre: operador_nombre.trim(),
+      operador_nombre,
       operador_cedula: operador_cedula || '',
       turno: turno || 'A',
-      fecha: hoy,
+      fecha: hoyColombia(),
       horometro_inicial: horometro,
       horometro_final: horometro,
       tanqueo_galones: galones,
-    }
+    }])
 
-    const { error } = await supabase.from('registros_horometro').insert([insertData])
-
-    if (error) return { success: false, error: error.message }
+    if (error) return fallo('guardarTanqueoMovil', error)
 
     revalidatePath(`/maquinaria/${maquinariaId}`)
     revalidatePath('/maquinaria')
 
     return { success: true, galones, horometro }
   } catch (err) {
-    console.error('[checklist-movil] guardarTanqueoMovil:', err)
-    return { success: false, error: err instanceof Error ? err.message : 'Error inesperado' }
+    return fallo('guardarTanqueoMovil', err)
+  }
+}
+
+/**
+ * Registra la lectura de horómetro de un turno (QR de cambio de aceite).
+ * El horómetro inicial se toma de la BD, no del formulario.
+ */
+export async function guardarHorometroMovil(datos) {
+  try {
+    if (await limitePorIp('horometro')) return { success: false, error: ERROR_LIMITE }
+
+    const validacion = await validate(horometroSchema, datos)
+    if (!validacion.success) return { success: false, error: validacion.error }
+
+    const d = validacion.data
+    const errorFecha = validarFechaTurno(d.fecha)
+    if (errorFecha) return { success: false, error: errorFecha }
+
+    const supabase = createServiceClient()
+
+    const { data: maquina } = await supabase
+      .from('maquinaria')
+      .select('horometro_actual')
+      .eq('id', d.maquinariaId)
+      .maybeSingle()
+
+    if (!maquina) return { success: false, error: 'Equipo no encontrado' }
+
+    const inicial = Number(maquina.horometro_actual) || 0
+    if (d.horometro_final <= inicial) {
+      return { success: false, error: `El horómetro final debe ser mayor al actual (${inicial} hrs)` }
+    }
+    if (d.horometro_final - inicial > MAX_HORAS_POR_REGISTRO) {
+      return { success: false, error: `Revisa el horómetro final: son más de ${MAX_HORAS_POR_REGISTRO} horas desde la última lectura` }
+    }
+
+    const { error: errInsert } = await supabase.from('registros_horometro').insert([{
+      maquinaria_id: d.maquinariaId,
+      operador_nombre: d.operador_nombre,
+      operador_cedula: d.operador_cedula || '',
+      turno: d.turno,
+      fecha: d.fecha,
+      horometro_inicial: inicial,
+      horometro_final: d.horometro_final,
+      tanqueo_galones: d.tanqueo_galones ?? null,
+      condicion_filtro_aire: d.condicion_filtro_aire || null,
+    }])
+
+    if (errInsert) return fallo('guardarHorometroMovil', errInsert)
+
+    const cambios = { horometro_actual: d.horometro_final }
+    if (d.condicion_filtro_aire) cambios.ultima_condicion_filtro_aire = d.condicion_filtro_aire
+
+    const { error: errUpdate } = await supabase
+      .from('maquinaria')
+      .update(cambios)
+      .eq('id', d.maquinariaId)
+
+    if (errUpdate) return fallo('guardarHorometroMovil (maquinaria)', errUpdate)
+
+    revalidatePath(`/maquinaria/${d.maquinariaId}`)
+    revalidatePath('/maquinaria')
+
+    return { success: true, horometro_inicial: inicial, horometro_final: d.horometro_final }
+  } catch (err) {
+    return fallo('guardarHorometroMovil', err)
+  }
+}
+
+// ─── Vehículos ───────────────────────────────────────────────
+
+/**
+ * Carga los datos del vehículo para la página QR de kilometraje.
+ */
+export async function obtenerVehiculoMovil(vehiculoId) {
+  try {
+    const id = idSchema.safeParse(vehiculoId)
+    if (!id.success) return { success: false, error: 'Código QR inválido' }
+
+    if (await limitePorIp('leer', 120)) return { success: false, error: ERROR_LIMITE }
+
+    const supabase = createServiceClient()
+    const { data, error } = await supabase
+      .from('vehiculos')
+      .select('id, nombre, placa, kilometraje_actual')
+      .eq('id', id.data)
+      .maybeSingle()
+
+    if (error) return fallo('obtenerVehiculoMovil', error)
+    if (!data) return { success: false, error: 'Vehículo no encontrado' }
+
+    return { success: true, vehiculo: data }
+  } catch (err) {
+    return fallo('obtenerVehiculoMovil', err)
+  }
+}
+
+/**
+ * Registra la lectura de kilometraje de un turno (QR de vehículo).
+ * El kilometraje inicial se toma de la BD, no del formulario.
+ */
+export async function guardarKilometrajeMovil(datos) {
+  try {
+    if (await limitePorIp('kilometraje')) return { success: false, error: ERROR_LIMITE }
+
+    const validacion = await validate(kilometrajeSchema, datos)
+    if (!validacion.success) return { success: false, error: validacion.error }
+
+    const d = validacion.data
+    const errorFecha = validarFechaTurno(d.fecha)
+    if (errorFecha) return { success: false, error: errorFecha }
+
+    const supabase = createServiceClient()
+
+    const { data: vehiculo } = await supabase
+      .from('vehiculos')
+      .select('kilometraje_actual')
+      .eq('id', d.vehiculoId)
+      .maybeSingle()
+
+    if (!vehiculo) return { success: false, error: 'Vehículo no encontrado' }
+
+    const inicial = Number(vehiculo.kilometraje_actual) || 0
+    if (d.kilometraje_final <= inicial) {
+      return { success: false, error: `El kilometraje final debe ser mayor al actual (${inicial} km)` }
+    }
+    if (d.kilometraje_final - inicial > MAX_KM_POR_REGISTRO) {
+      return { success: false, error: `Revisa el kilometraje final: son más de ${MAX_KM_POR_REGISTRO} km desde la última lectura` }
+    }
+
+    const { error: errInsert } = await supabase.from('registros_vehiculos').insert([{
+      vehiculo_id: d.vehiculoId,
+      operador_nombre: d.operador_nombre,
+      operador_cedula: d.operador_cedula || null,
+      turno: d.turno,
+      fecha: d.fecha,
+      kilometraje_inicial: inicial,
+      kilometraje_final: d.kilometraje_final,
+      tanqueo_galones: d.tanqueo_galones ?? null,
+    }])
+
+    if (errInsert) return fallo('guardarKilometrajeMovil', errInsert)
+
+    const { error: errUpdate } = await supabase
+      .from('vehiculos')
+      .update({ kilometraje_actual: d.kilometraje_final })
+      .eq('id', d.vehiculoId)
+
+    if (errUpdate) return fallo('guardarKilometrajeMovil (vehiculo)', errUpdate)
+
+    revalidatePath(`/vehiculos/${d.vehiculoId}`)
+    revalidatePath('/vehiculos')
+
+    return { success: true, kilometraje_inicial: inicial, kilometraje_final: d.kilometraje_final }
+  } catch (err) {
+    return fallo('guardarKilometrajeMovil', err)
   }
 }

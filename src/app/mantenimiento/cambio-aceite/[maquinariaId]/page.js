@@ -2,16 +2,17 @@
 
 export const dynamic = 'force-dynamic';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useParams } from 'next/navigation';
-import { createClient } from '@/lib/supabase/client';
+import { obtenerMaquinariaMovil, guardarHorometroMovil } from '@/actions/checklist-movil';
+import { hoyColombia } from '@/lib/utils/fecha';
 import {
   calcularEstadoAceite,
   calcularHorasDesdeCambio,
   getEstadoAceiteConfig,
   calcularEstadoFiltroAire,
 } from '@/lib/utils/aceite';
-import { useUmbrales } from '@/hooks/useUmbrales';
+import { derivarUmbrales } from '@/hooks/useUmbrales';
 import {
   Fuel,
   CheckCircle2,
@@ -32,14 +33,13 @@ import {
 } from 'lucide-react';
 
 export default function RegistroHorometroPage() {
-  const supabase = createClient();
   const params = useParams();
   const maquinariaId = params.maquinariaId;
-  const umbrales = useUmbrales();
 
+  const [umbrales, setUmbrales] = useState({ aceite: derivarUmbrales(300) });
   const [maquinaria, setMaquinaria] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const [loading, setLoading] = useState(Boolean(maquinariaId));
+  const [error, setError] = useState(maquinariaId ? null : 'URL inválida: no se encontró el ID del equipo');
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [resultado, setResultado] = useState(null);
@@ -49,7 +49,7 @@ export default function RegistroHorometroPage() {
     operador_nombre: '',
     operador_cedula: '',
     turno: 'A',
-    fecha: new Date().toISOString().split('T')[0],
+    fecha: hoyColombia(),
     horometro_inicial: '',
     horometro_final: '',
     tanqueo_aplica: false,
@@ -57,41 +57,40 @@ export default function RegistroHorometroPage() {
     condicion_filtro_aire: '',
   });
 
-  useEffect(() => {
-    if (maquinariaId) {
-      cargarMaquinaria();
-    } else {
-      setError('URL inválida: no se encontró el ID del equipo');
-      setLoading(false);
-    }
-  }, [maquinariaId]);
+  const pedirMaquinaria = useCallback(
+    () => obtenerMaquinariaMovil(maquinariaId)
+      .catch(() => ({ success: false, error: 'Error al cargar el equipo' })),
+    [maquinariaId]
+  );
 
-  async function cargarMaquinaria() {
-    try {
-      setLoading(true);
+  const aplicarMaquinaria = useCallback((res) => {
+    if (res.success) {
+      const data = res.maquinaria;
       setError(null);
-
-      const { data, error: err } = await supabase
-        .from('maquinaria')
-        .select('*')
-        .eq('id', maquinariaId)
-        .single()
-        .abortSignal(AbortSignal.timeout(10000));
-
-      if (err) throw err;
-      if (!data) throw new Error('Equipo no encontrado');
-
       setMaquinaria(data);
+      setUmbrales({ aceite: derivarUmbrales(res.intervalos.aceite) });
       setFormData(prev => ({
         ...prev,
         horometro_inicial: data.horometro_actual != null ? String(data.horometro_actual) : '',
       }));
-    } catch (err) {
-      setError(err.message || 'Error al cargar el equipo');
-    } finally {
-      setLoading(false);
+    } else {
+      setError(res.error || 'Error al cargar el equipo');
     }
-  }
+    setLoading(false);
+  }, []);
+
+  useEffect(() => {
+    if (!maquinariaId) return;
+    let vigente = true;
+    pedirMaquinaria().then((res) => { if (vigente) aplicarMaquinaria(res); });
+    return () => { vigente = false; };
+  }, [maquinariaId, pedirMaquinaria, aplicarMaquinaria]);
+
+  const reintentar = () => {
+    setLoading(true);
+    setError(null);
+    pedirMaquinaria().then(aplicarMaquinaria);
+  };
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
@@ -129,59 +128,41 @@ export default function RegistroHorometroPage() {
       setSubmitting(true);
       setError(null);
 
-      // 1. Insertar registro
-      const insertData = {
-        maquinaria_id: maquinariaId,
+      // El servidor valida, toma el horómetro inicial de la BD y guarda
+      const res = await guardarHorometroMovil({
+        maquinariaId: Number(maquinariaId),
         operador_nombre: formData.operador_nombre.trim(),
         operador_cedula: formData.operador_cedula.trim(),
         turno: formData.turno,
         fecha: formData.fecha,
-        horometro_inicial: hInicial,
         horometro_final: hFinal,
         tanqueo_galones: formData.tanqueo_aplica && formData.tanqueo_galones
           ? parseFloat(formData.tanqueo_galones)
           : null,
         condicion_filtro_aire: formData.condicion_filtro_aire || null,
-      };
+      });
 
-      const { error: errInsert } = await supabase
-        .from('registros_horometro')
-        .insert([insertData]);
+      if (!res.success) throw new Error(res.error);
 
-      if (errInsert) {
-        // Error de política RLS: usuario sin permisos
-        if (errInsert.code === '42501' || errInsert.message?.includes('policy')) {
-          throw new Error('No tienes permisos para registrar datos. Contacta al administrador.');
-        }
-        throw errInsert;
-      }
+      const inicialReal = res.horometro_inicial;
+      // Mantener el horómetro mostrado al día para el siguiente registro
+      setMaquinaria(prev => ({
+        ...prev,
+        horometro_actual: hFinal,
+        ultima_condicion_filtro_aire: formData.condicion_filtro_aire || prev.ultima_condicion_filtro_aire,
+      }));
 
-      // 2. Actualizar horómetro de la máquina y condición de filtro de aire
-      const updateData = { horometro_actual: hFinal }
-      if (formData.condicion_filtro_aire) {
-        updateData.ultima_condicion_filtro_aire = formData.condicion_filtro_aire
-      }
-
-      const { error: errUpdate } = await supabase
-        .from('maquinaria')
-        .update(updateData)
-        .eq('id', maquinariaId);
-
-      if (errUpdate) throw errUpdate;
-
-      // 3. Calcular estado de alerta
       const estado = calcularEstadoAceite(hFinal, maquinaria.ultimo_cambio_aceite_horometro, umbrales.aceite);
       const horasDesdeCambio = calcularHorasDesdeCambio(hFinal, maquinaria.ultimo_cambio_aceite_horometro);
       const estadoFiltroAire = calcularEstadoFiltroAire(formData.condicion_filtro_aire);
-      const configFiltroAire = getEstadoAceiteConfig(estadoFiltroAire);
 
       setResultado({
         operador: formData.operador_nombre.trim(),
         turno: formData.turno,
         fecha: formData.fecha,
-        horometro_inicial: hInicial,
+        horometro_inicial: inicialReal,
         horometro_final: hFinal,
-        horas_turno: hFinal - hInicial,
+        horas_turno: hFinal - inicialReal,
         tanqueo: formData.tanqueo_aplica ? formData.tanqueo_galones : null,
         estado_alerta: estado,
         horas_desde_cambio: horasDesdeCambio,
@@ -202,7 +183,7 @@ export default function RegistroHorometroPage() {
     setResultado(null);
     setFormData(prev => ({
       ...prev,
-      horometro_inicial: String(maquinaria?.horometro_actual || ''),
+      horometro_inicial: String(maquinaria?.horometro_actual ?? ''),
       horometro_final: '',
       tanqueo_aplica: false,
       tanqueo_galones: '',
@@ -230,7 +211,7 @@ export default function RegistroHorometroPage() {
           <h2 className="text-lg font-semibold mb-2" style={{ color: '#1A1A1A' }}>Error</h2>
           <p className="text-gray-600 mb-6">{error}</p>
           <button
-            onClick={cargarMaquinaria}
+            onClick={reintentar}
             className="px-6 py-2 rounded-lg text-white text-sm font-medium transition-colors"
             style={{ backgroundColor: '#1A1A1A' }}
             onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#333'}

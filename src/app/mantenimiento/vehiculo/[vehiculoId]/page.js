@@ -2,29 +2,22 @@
 
 export const dynamic = 'force-dynamic';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useParams } from 'next/navigation';
-import { createClient } from '@/lib/supabase/client';
+import { obtenerVehiculoMovil, guardarKilometrajeMovil } from '@/actions/checklist-movil';
+import { hoyColombia } from '@/lib/utils/fecha';
 import {
-  calcularEstadoAceite,
-  calcularHorasDesdeCambio,
-  getEstadoAceiteConfig,
-} from '@/lib/utils/aceite';
-import { useUmbrales } from '@/hooks/useUmbrales';
-import {
-  CheckCircle2, AlertTriangle, AlertCircle, Clock,
+  CheckCircle2, AlertTriangle,
   User, Calendar, Gauge, ArrowRight, Loader2, Droplets, Clock3, Hash, Car,
 } from 'lucide-react';
 
 export default function RegistroVehiculoPage() {
-  const supabase = createClient();
   const params = useParams();
   const vehiculoId = params.vehiculoId;
-  const umbrales = useUmbrales();
 
   const [vehiculo, setVehiculo] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const [loading, setLoading] = useState(Boolean(vehiculoId));
+  const [error, setError] = useState(vehiculoId ? null : 'URL inválida');
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [resultado, setResultado] = useState(null);
@@ -33,32 +26,43 @@ export default function RegistroVehiculoPage() {
     operador_nombre: '',
     operador_cedula: '',
     turno: 'A',
-    fecha: new Date().toISOString().split('T')[0],
+    fecha: hoyColombia(),
     kilometraje_inicial: '',
     kilometraje_final: '',
     tanqueo_aplica: false,
     tanqueo_galones: '',
   });
 
-  useEffect(() => {
-    if (vehiculoId) cargarVehiculo();
-    else { setError('URL inválida'); setLoading(false); }
-  }, [vehiculoId]);
+  const pedirVehiculo = useCallback(
+    () => obtenerVehiculoMovil(vehiculoId)
+      .catch(() => ({ success: false, error: 'Error al cargar el vehículo' })),
+    [vehiculoId]
+  );
 
-  async function cargarVehiculo() {
-    try {
-      setLoading(true); setError(null);
-      const { data, error: err } = await supabase
-        .from('vehiculos').select('*').eq('id', vehiculoId).single()
-        .abortSignal(AbortSignal.timeout(10000));
-      if (err) throw err;
-      if (!data) throw new Error('Vehículo no encontrado');
+  const aplicarVehiculo = useCallback((res) => {
+    if (res.success) {
+      const data = res.vehiculo;
+      setError(null);
       setVehiculo(data);
       setFormData(prev => ({ ...prev, kilometraje_inicial: data.kilometraje_actual != null ? String(data.kilometraje_actual) : '' }));
-    } catch (err) {
-      setError(err.message || 'Error al cargar el vehículo');
-    } finally { setLoading(false); }
-  }
+    } else {
+      setError(res.error || 'Error al cargar el vehículo');
+    }
+    setLoading(false);
+  }, []);
+
+  useEffect(() => {
+    if (!vehiculoId) return;
+    let vigente = true;
+    pedirVehiculo().then((res) => { if (vigente) aplicarVehiculo(res); });
+    return () => { vigente = false; };
+  }, [vehiculoId, pedirVehiculo, aplicarVehiculo]);
+
+  const reintentar = () => {
+    setLoading(true);
+    setError(null);
+    pedirVehiculo().then(aplicarVehiculo);
+  };
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
@@ -79,38 +83,35 @@ export default function RegistroVehiculoPage() {
 
     try {
       setSubmitting(true); setError(null);
-      await supabase.from('registros_vehiculos').insert([{
-        vehiculo_id: vehiculoId, operador_nombre: formData.operador_nombre.trim(),
-        operador_cedula: formData.operador_cedula.trim(), turno: formData.turno,
-        fecha: formData.fecha, kilometraje_inicial: kInicial, kilometraje_final: kFinal,
+      // El servidor valida, toma el km inicial de la BD y guarda
+      const res = await guardarKilometrajeMovil({
+        vehiculoId: Number(vehiculoId),
+        operador_nombre: formData.operador_nombre.trim(),
+        operador_cedula: formData.operador_cedula.trim(),
+        turno: formData.turno,
+        fecha: formData.fecha,
+        kilometraje_final: kFinal,
         tanqueo_galones: formData.tanqueo_aplica && formData.tanqueo_galones ? parseFloat(formData.tanqueo_galones) : null,
-      }]);
-      await supabase.from('vehiculos').update({ kilometraje_actual: kFinal }).eq('id', vehiculoId);
+      });
+      if (!res.success) throw new Error(res.error);
 
-      const estado = calcularEstadoAceite(kFinal, vehiculo.ultimo_cambio_aceite_horometro, umbrales.aceite);
-      const kmDesdeCambio = calcularHorasDesdeCambio(kFinal, vehiculo.ultimo_cambio_aceite_horometro);
-
+      const kmInicialReal = res.kilometraje_inicial;
+      setVehiculo(prev => ({ ...prev, kilometraje_actual: kFinal }));
       setResultado({
         operador: formData.operador_nombre.trim(), turno: formData.turno, fecha: formData.fecha,
-        km_inicial: kInicial, km_final: kFinal, km_turno: kFinal - kInicial,
+        km_inicial: kmInicialReal, km_final: kFinal, km_turno: kFinal - kmInicialReal,
         tanqueo: formData.tanqueo_aplica ? formData.tanqueo_galones : null,
-        estado_alerta: estado, km_desde_cambio: kmDesdeCambio,
       });
       setSubmitted(true);
     } catch (err) {
-      const msg = err.message || 'Error al guardar';
-      if (err.code === '42501' || err.message?.includes('policy')) {
-        setError('No tienes permisos para registrar datos. Contacta al administrador.');
-      } else {
-        setError(msg);
-      }
+      setError(err.message || 'Error al guardar');
     }
     finally { setSubmitting(false); }
   };
 
   const handleNuevoRegistro = () => {
     setSubmitted(false); setResultado(null);
-    setFormData(prev => ({ ...prev, kilometraje_inicial: String(vehiculo?.kilometraje_actual || ''), kilometraje_final: '', tanqueo_aplica: false, tanqueo_galones: '' }));
+    setFormData(prev => ({ ...prev, kilometraje_inicial: String(vehiculo?.kilometraje_actual ?? ''), kilometraje_final: '', tanqueo_aplica: false, tanqueo_galones: '' }));
   };
 
   if (loading) {
@@ -128,7 +129,7 @@ export default function RegistroVehiculoPage() {
           <AlertTriangle className="w-12 h-12 text-red-500 mx-auto mb-4" />
           <h2 className="text-lg font-semibold mb-2">Error</h2>
           <p className="text-gray-600 mb-6">{error}</p>
-          <button onClick={cargarVehiculo} className="px-6 py-2 bg-gray-900 text-white rounded-lg text-sm">Reintentar</button>
+          <button onClick={reintentar} className="px-6 py-2 bg-gray-900 text-white rounded-lg text-sm">Reintentar</button>
         </div>
       </div>
     );
@@ -147,9 +148,6 @@ export default function RegistroVehiculoPage() {
   }
 
   if (submitted && resultado) {
-    const config = getEstadoAceiteConfig(resultado.estado_alerta);
-    const AlertIcon = resultado.estado_alerta === 'VENCIDO' ? AlertTriangle : resultado.estado_alerta === 'CRITICO' ? AlertCircle : resultado.estado_alerta === 'PROXIMO' ? Clock : CheckCircle2;
-
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
         <div className="bg-white rounded-xl border border-gray-200 p-8 max-w-md w-full space-y-6 animate-slide-up">
@@ -181,15 +179,6 @@ export default function RegistroVehiculoPage() {
               </div>
             )}
           </div>
-          {vehiculo.ultimo_cambio_aceite_horometro != null && (
-            <div className={`rounded-lg border p-4 ${config.badge}`}>
-              <div className="flex items-center gap-2">
-                <AlertIcon className={`w-5 h-5 ${config.iconColor}`} />
-                <span className={`font-semibold text-sm ${config.iconColor}`}>Cambio de Aceite: {config.label}</span>
-              </div>
-              <p className="text-sm text-gray-600 mt-1 ml-7">{resultado.km_desde_cambio} km desde el último cambio</p>
-            </div>
-          )}
           <button onClick={handleNuevoRegistro} className="w-full py-3 bg-gray-900 text-white rounded-lg font-medium hover:bg-gray-800 transition">Registrar otro turno</button>
         </div>
       </div>
