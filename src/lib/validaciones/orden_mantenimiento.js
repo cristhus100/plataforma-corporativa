@@ -31,7 +31,7 @@ export const ordenMantenimientoSchema = z.object({
 
   observaciones: z.string().optional().nullable(),
   activo: z.boolean().optional(),
-}).passthrough()
+})
 
 /**
  * Schema para cambio de estado (más permisivo, solo requiere estado)
@@ -39,4 +39,4 @@ export const ordenMantenimientoSchema = z.object({
 export const cambioEstadoOrdenSchema = z.object({
   estado: z.enum(['pendiente', 'en_proceso', 'completado', 'cancelado']),
   fecha_fin: z.string().optional().nullable(),
-}).passthrough()
+})

@@ -90,6 +90,22 @@ export async function guardarChecklistMovil(datos) {
 
     const hoy = hoyStr()
 
+    // Evita registros duplicados (doble envio del QR, refresco accidental o fuerza bruta)
+    const { data: existente } = await supabase
+      .from('checklist_diario_maquinaria')
+      .select('id')
+      .eq('maquinaria_id', maquinariaId)
+      .eq('fecha', hoy)
+      .maybeSingle()
+
+    if (existente) {
+      return {
+        success: false,
+        error: 'Ya existe un checklist registrado para este equipo hoy.',
+        duplicado: true,
+      }
+    }
+
     const { data: maquina } = await supabase
       .from('maquinaria')
       .select('horometro_actual')

@@ -4,6 +4,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { useAlertas } from '@/hooks/useAlertas';
+import { useRole } from '@/context/RoleContext';
 import {
   LayoutDashboard,
   Users,
@@ -30,9 +31,9 @@ const menuItems = [
   { label: 'Vehículos', href: '/vehiculos', icon: Car },
   { label: 'Órdenes Mtto.', href: '/mantenimiento/ordenes', icon: ClipboardList },
   { label: 'Auditorías', href: '/auditorias', icon: ClipboardCheck },
-  { label: 'Facturación', href: '/facturacion', icon: Receipt },
-  { label: 'Contabilidad', href: '/contabilidad', icon: Calculator },
-  { label: 'Nómina', href: '/nomina', icon: DollarSign },
+  { label: 'Facturación', href: '/facturacion', icon: Receipt, adminOnly: true },
+  { label: 'Contabilidad', href: '/contabilidad', icon: Calculator, adminOnly: true },
+  { label: 'Nómina', href: '/nomina', icon: DollarSign, adminOnly: true },
   { label: 'Ubicación', href: '/ubicacion', icon: MapPin },
   { label: 'Calendario', href: '/calendario', icon: CalendarDays },
   { label: 'Alertas', href: '/alertas', icon: Bell, showBadge: true },
@@ -42,7 +43,8 @@ const menuItems = [
 export default function Sidebar({ isOpen, onClose }) {
   const pathname = usePathname();
   const { conteoTotal: alertCount } = useAlertas();
-
+  const { isAdmin } = useRole();
+  const visibleItems = menuItems.filter((item) => !item.adminOnly || isAdmin);
 
   const isActive = (href) => {
     if (href === '/') return pathname === '/';
@@ -90,7 +92,7 @@ export default function Sidebar({ isOpen, onClose }) {
       {/* Menú */}
       <nav className="flex-1 px-3 py-4 overflow-y-auto">
         <ul className="space-y-1">
-          {menuItems.map((item) => {
+          {visibleItems.map((item) => {
             const Icon = item.icon;
             const active = isActive(item.href);
 

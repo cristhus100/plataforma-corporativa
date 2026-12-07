@@ -42,7 +42,7 @@ SET search_path = ''
 AS $$
 BEGIN
   RETURN EXISTS (
-    SELECT 1 FROM perfiles
+    SELECT 1 FROM public.perfiles
     WHERE user_id = auth.uid() AND rol = 'admin'
   );
 END;
@@ -97,7 +97,7 @@ SET search_path = ''
 AS $$
 BEGIN
   RETURN EXISTS (
-    SELECT 1 FROM perfiles
+    SELECT 1 FROM public.perfiles
     WHERE user_id = auth.uid() AND rol = 'admin'
   );
 END;
@@ -293,7 +293,7 @@ CREATE INDEX IF NOT EXISTS idx_terceros_activo ON terceros(activo);
 ALTER TABLE terceros ENABLE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS "Terceros read all" ON terceros;
-CREATE POLICY "Terceros read all" ON terceros FOR SELECT TO authenticated USING (true);
+CREATE POLICY "Terceros read all" ON terceros FOR SELECT TO authenticated USING (es_admin());
 DROP POLICY IF EXISTS "Terceros admin write" ON terceros;
 CREATE POLICY "Terceros admin write" ON terceros FOR INSERT TO authenticated WITH CHECK (es_admin());
 DROP POLICY IF EXISTS "Terceros admin update" ON terceros;
@@ -992,7 +992,7 @@ CREATE POLICY "Tipo documentos factura admin delete"
 -- Facturas: lectura todos, escritura admin
 DROP POLICY IF EXISTS "Facturas read all" ON facturas;
 CREATE POLICY "Facturas read all"
-  ON facturas FOR SELECT TO authenticated USING (true);
+  ON facturas FOR SELECT TO authenticated USING (es_admin());
 DROP POLICY IF EXISTS "Facturas admin write" ON facturas;
 CREATE POLICY "Facturas admin write"
   ON facturas FOR INSERT TO authenticated WITH CHECK (es_admin());
@@ -1006,7 +1006,7 @@ CREATE POLICY "Facturas admin delete"
 -- Items factura: lectura todos, escritura admin
 DROP POLICY IF EXISTS "Items factura read all" ON items_factura;
 CREATE POLICY "Items factura read all"
-  ON items_factura FOR SELECT TO authenticated USING (true);
+  ON items_factura FOR SELECT TO authenticated USING (es_admin());
 DROP POLICY IF EXISTS "Items factura admin write" ON items_factura;
 CREATE POLICY "Items factura admin write"
   ON items_factura FOR INSERT TO authenticated WITH CHECK (es_admin());
@@ -1020,7 +1020,7 @@ CREATE POLICY "Items factura admin delete"
 -- Recibos caja: lectura todos, escritura admin
 DROP POLICY IF EXISTS "Recibos caja read all" ON recibos_caja;
 CREATE POLICY "Recibos caja read all"
-  ON recibos_caja FOR SELECT TO authenticated USING (true);
+  ON recibos_caja FOR SELECT TO authenticated USING (es_admin());
 DROP POLICY IF EXISTS "Recibos caja admin write" ON recibos_caja;
 CREATE POLICY "Recibos caja admin write"
   ON recibos_caja FOR INSERT TO authenticated WITH CHECK (es_admin());
@@ -1034,7 +1034,7 @@ CREATE POLICY "Recibos caja admin delete"
 -- Notas crédito: lectura todos, escritura admin
 DROP POLICY IF EXISTS "Notas credito read all" ON notas_credito;
 CREATE POLICY "Notas credito read all"
-  ON notas_credito FOR SELECT TO authenticated USING (true);
+  ON notas_credito FOR SELECT TO authenticated USING (es_admin());
 DROP POLICY IF EXISTS "Notas credito admin write" ON notas_credito;
 CREATE POLICY "Notas credito admin write"
   ON notas_credito FOR INSERT TO authenticated WITH CHECK (es_admin());
@@ -1048,7 +1048,7 @@ CREATE POLICY "Notas credito admin delete"
 -- Notas débito: lectura todos, escritura admin
 DROP POLICY IF EXISTS "Notas debito read all" ON notas_debito;
 CREATE POLICY "Notas debito read all"
-  ON notas_debito FOR SELECT TO authenticated USING (true);
+  ON notas_debito FOR SELECT TO authenticated USING (es_admin());
 DROP POLICY IF EXISTS "Notas debito admin write" ON notas_debito;
 CREATE POLICY "Notas debito admin write"
   ON notas_debito FOR INSERT TO authenticated WITH CHECK (es_admin());
@@ -1226,7 +1226,7 @@ CREATE POLICY "Tipo comprobantes admin delete" ON tipo_comprobantes FOR DELETE T
 
 -- Comprobantes: lectura todos, escritura admin
 DROP POLICY IF EXISTS "Comprobantes read all" ON comprobantes;
-CREATE POLICY "Comprobantes read all" ON comprobantes FOR SELECT TO authenticated USING (true);
+CREATE POLICY "Comprobantes read all" ON comprobantes FOR SELECT TO authenticated USING (es_admin());
 DROP POLICY IF EXISTS "Comprobantes admin write" ON comprobantes;
 CREATE POLICY "Comprobantes admin write" ON comprobantes FOR INSERT TO authenticated WITH CHECK (es_admin());
 DROP POLICY IF EXISTS "Comprobantes admin update" ON comprobantes;
@@ -1236,7 +1236,7 @@ CREATE POLICY "Comprobantes admin delete" ON comprobantes FOR DELETE TO authenti
 
 -- Asientos: lectura todos, escritura admin
 DROP POLICY IF EXISTS "Asientos read all" ON asientos_contables;
-CREATE POLICY "Asientos read all" ON asientos_contables FOR SELECT TO authenticated USING (true);
+CREATE POLICY "Asientos read all" ON asientos_contables FOR SELECT TO authenticated USING (es_admin());
 DROP POLICY IF EXISTS "Asientos admin write" ON asientos_contables;
 CREATE POLICY "Asientos admin write" ON asientos_contables FOR INSERT TO authenticated WITH CHECK (es_admin());
 DROP POLICY IF EXISTS "Asientos admin update" ON asientos_contables;
@@ -1494,7 +1494,7 @@ CREATE POLICY "Tipo novedades admin delete" ON tipo_novedades FOR DELETE TO auth
 
 -- Novedades nómina: lectura todos, inserción/actualización authenticated (como asistencia), admin delete
 DROP POLICY IF EXISTS "Novedades nomina read all" ON novedades_nomina;
-CREATE POLICY "Novedades nomina read all" ON novedades_nomina FOR SELECT TO authenticated USING (true);
+CREATE POLICY "Novedades nomina read all" ON novedades_nomina FOR SELECT TO authenticated USING (es_admin());
 DROP POLICY IF EXISTS "Novedades nomina insert" ON novedades_nomina;
 CREATE POLICY "Novedades nomina insert" ON novedades_nomina FOR INSERT TO authenticated WITH CHECK (true);
 DROP POLICY IF EXISTS "Novedades nomina update" ON novedades_nomina;
@@ -1504,7 +1504,7 @@ CREATE POLICY "Novedades nomina admin delete" ON novedades_nomina FOR DELETE TO 
 
 -- Periodos nómina: lectura todos, escritura admin
 DROP POLICY IF EXISTS "Periodos nomina read all" ON periodos_nomina;
-CREATE POLICY "Periodos nomina read all" ON periodos_nomina FOR SELECT TO authenticated USING (true);
+CREATE POLICY "Periodos nomina read all" ON periodos_nomina FOR SELECT TO authenticated USING (es_admin());
 DROP POLICY IF EXISTS "Periodos nomina admin write" ON periodos_nomina;
 CREATE POLICY "Periodos nomina admin write" ON periodos_nomina FOR INSERT TO authenticated WITH CHECK (es_admin());
 DROP POLICY IF EXISTS "Periodos nomina admin update" ON periodos_nomina;
@@ -1514,7 +1514,7 @@ CREATE POLICY "Periodos nomina admin delete" ON periodos_nomina FOR DELETE TO au
 
 -- Nóminas: lectura todos, escritura admin
 DROP POLICY IF EXISTS "Nominas read all" ON nominas;
-CREATE POLICY "Nominas read all" ON nominas FOR SELECT TO authenticated USING (true);
+CREATE POLICY "Nominas read all" ON nominas FOR SELECT TO authenticated USING (es_admin());
 DROP POLICY IF EXISTS "Nominas admin write" ON nominas;
 CREATE POLICY "Nominas admin write" ON nominas FOR INSERT TO authenticated WITH CHECK (es_admin());
 DROP POLICY IF EXISTS "Nominas admin update" ON nominas;
@@ -1524,7 +1524,7 @@ CREATE POLICY "Nominas admin delete" ON nominas FOR DELETE TO authenticated USIN
 
 -- Detalle nómina: lectura todos, escritura admin
 DROP POLICY IF EXISTS "Detalle nomina read all" ON detalle_nomina;
-CREATE POLICY "Detalle nomina read all" ON detalle_nomina FOR SELECT TO authenticated USING (true);
+CREATE POLICY "Detalle nomina read all" ON detalle_nomina FOR SELECT TO authenticated USING (es_admin());
 DROP POLICY IF EXISTS "Detalle nomina admin write" ON detalle_nomina;
 CREATE POLICY "Detalle nomina admin write" ON detalle_nomina FOR INSERT TO authenticated WITH CHECK (es_admin());
 DROP POLICY IF EXISTS "Detalle nomina admin update" ON detalle_nomina;
@@ -1534,7 +1534,7 @@ CREATE POLICY "Detalle nomina admin delete" ON detalle_nomina FOR DELETE TO auth
 
 -- Liquidación prestaciones: lectura todos, escritura admin
 DROP POLICY IF EXISTS "Prestaciones read all" ON liquidacion_prestaciones;
-CREATE POLICY "Prestaciones read all" ON liquidacion_prestaciones FOR SELECT TO authenticated USING (true);
+CREATE POLICY "Prestaciones read all" ON liquidacion_prestaciones FOR SELECT TO authenticated USING (es_admin());
 DROP POLICY IF EXISTS "Prestaciones admin write" ON liquidacion_prestaciones;
 CREATE POLICY "Prestaciones admin write" ON liquidacion_prestaciones FOR INSERT TO authenticated WITH CHECK (es_admin());
 DROP POLICY IF EXISTS "Prestaciones admin update" ON liquidacion_prestaciones;
@@ -1983,7 +1983,7 @@ CREATE TABLE IF NOT EXISTS audit_log (
   id BIGSERIAL PRIMARY KEY,
   table_name TEXT NOT NULL,
   operation TEXT NOT NULL CHECK (operation IN ('INSERT', 'UPDATE', 'DELETE')),
-  record_id UUID,
+  record_id BIGINT,
   old_data JSONB,
   new_data JSONB,
   user_id UUID REFERENCES auth.users(id),
@@ -1997,6 +1997,26 @@ CREATE INDEX IF NOT EXISTS idx_audit_log_record ON audit_log(record_id);
 CREATE INDEX IF NOT EXISTS idx_audit_log_user ON audit_log(user_id);
 CREATE INDEX IF NOT EXISTS idx_audit_log_created ON audit_log(created_at DESC);
 
+-- audit_log.record_id debe ser BIGINT: todas las tablas auditadas usan id BIGSERIAL
+-- Solo convierte si NO es bigint (ALTER COLUMN TYPE falla porque vw_audit_resumen depende de la columna)
+DO $$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'audit_log'
+      AND column_name = 'record_id' AND data_type <> 'bigint'
+  ) THEN
+    DROP VIEW IF EXISTS public.vw_audit_resumen;
+    DROP INDEX IF EXISTS public.idx_audit_log_record;
+    ALTER TABLE public.audit_log RENAME COLUMN record_id TO record_id_legacy;
+    ALTER TABLE public.audit_log ADD COLUMN record_id BIGINT;
+    UPDATE public.audit_log
+      SET record_id = record_id_legacy::text::bigint
+      WHERE record_id_legacy::text ~ '^[0-9]+$';
+    CREATE INDEX idx_audit_log_record ON public.audit_log(record_id);
+  END IF;
+END $$;
+
 -- 2. Función genérica de auditoría
 CREATE OR REPLACE FUNCTION audit_trigger_func()
 RETURNS TRIGGER AS $$
@@ -2009,17 +2029,17 @@ BEGIN
   _user_email := (SELECT email FROM auth.users WHERE id = auth.uid());
 
   IF TG_OP = 'INSERT' THEN
-    INSERT INTO audit_log (table_name, operation, record_id, new_data, user_id, user_email)
+    INSERT INTO public.audit_log (table_name, operation, record_id, new_data, user_id, user_email)
     VALUES (TG_TABLE_NAME, 'INSERT', NEW.id, row_to_json(NEW)::jsonb, _user_id, _user_email);
     RETURN NEW;
 
   ELSIF TG_OP = 'UPDATE' THEN
-    INSERT INTO audit_log (table_name, operation, record_id, old_data, new_data, user_id, user_email)
+    INSERT INTO public.audit_log (table_name, operation, record_id, old_data, new_data, user_id, user_email)
     VALUES (TG_TABLE_NAME, 'UPDATE', NEW.id, row_to_json(OLD)::jsonb, row_to_json(NEW)::jsonb, _user_id, _user_email);
     RETURN NEW;
 
   ELSIF TG_OP = 'DELETE' THEN
-    INSERT INTO audit_log (table_name, operation, record_id, old_data, user_id, user_email)
+    INSERT INTO public.audit_log (table_name, operation, record_id, old_data, user_id, user_email)
     VALUES (TG_TABLE_NAME, 'DELETE', OLD.id, row_to_json(OLD)::jsonb, _user_id, _user_email);
     RETURN OLD;
   END IF;
@@ -2096,7 +2116,8 @@ CREATE POLICY "audit_log admin select"
   USING (es_admin());
 
 -- 5. Vista resumen para consultas rápidas
-CREATE OR REPLACE VIEW vw_audit_resumen AS
+CREATE OR REPLACE VIEW vw_audit_resumen
+WITH (security_invoker = true) AS
 SELECT
   id,
   table_name,

@@ -20,7 +20,7 @@ export const terceroSchema = z.object({
   cupo_credito: montoSchema,
   notas: optionalString,
   activo: z.boolean().optional(),
-}).passthrough()
+})
 
 export const itemFacturaSchema = z.object({
   codigo_item: optionalString,
@@ -30,7 +30,7 @@ export const itemFacturaSchema = z.object({
   valor_unitario: z.coerce.number().nonnegative('El valor unitario no puede ser negativo'),
   descuento_item: z.coerce.number().nonnegative().optional(),
   porcentaje_iva: z.coerce.number().min(0).max(100).optional(),
-}).passthrough()
+})
 
 export const facturaSchema = z.object({
   tipo_documento_id: requiredId('Tipo de documento'),
@@ -40,7 +40,7 @@ export const facturaSchema = z.object({
   items: z.string().min(1, 'La factura debe tener al menos un ítem'),
   notas: optionalString,
   orden_servicio: optionalString,
-}).passthrough()
+})
 
 export const reciboCajaSchema = z.object({
   factura_id: requiredId('Factura'),
@@ -51,7 +51,7 @@ export const reciboCajaSchema = z.object({
   numero_comprobante_transaccion: optionalString,
   banco_origen: optionalString,
   notas: optionalString,
-}).passthrough()
+})
 
 export const notaCreditoSchema = z.object({
   factura_id: requiredId('Factura'),
@@ -60,7 +60,7 @@ export const notaCreditoSchema = z.object({
   subtotal: z.coerce.number().nonnegative().optional(),
   iva: z.coerce.number().nonnegative().optional(),
   total: z.coerce.number().nonnegative().optional(),
-}).passthrough()
+})
 
 export const notaDebitoSchema = z.object({
   factura_id: requiredId('Factura'),
@@ -69,4 +69,4 @@ export const notaDebitoSchema = z.object({
   subtotal: z.coerce.number().nonnegative().optional(),
   iva: z.coerce.number().nonnegative().optional(),
   total: z.coerce.number().nonnegative().optional(),
-}).passthrough()
+})

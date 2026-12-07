@@ -29,4 +29,4 @@ export const maquinariaSchema = z.object({
   proveedor: optionalString,
   observaciones: optionalString,
   activo: z.boolean().optional(),
-}).passthrough()
+})

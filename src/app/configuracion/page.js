@@ -333,8 +333,8 @@ export default function ConfiguracionPage() {
     try {
       const { data: perfiles } = await supabase
         .from('perfiles')
-        .select('id, email, nombre_completo, rol, created_at')
-        .order('email', { ascending: true })
+        .select('id, user_id, rol, nombre_mostrar, created_at')
+        .order('nombre_mostrar', { ascending: true })
 
       setUsuarios(perfiles || [])
     } catch (err) {
@@ -703,7 +703,7 @@ export default function ConfiguracionPage() {
                 <table className="min-w-full divide-y divide-gray-200 text-sm">
                   <thead className="bg-gray-50">
                     <tr>
-                      <th className="px-3 py-2 text-left font-semibold text-gray-600">Email</th>
+                      <th className="px-3 py-2 text-left font-semibold text-gray-600">Usuario (ID)</th>
                       <th className="px-3 py-2 text-left font-semibold text-gray-600">Nombre</th>
                       <th className="px-3 py-2 text-left font-semibold text-gray-600">Rol</th>
                       <th className="px-3 py-2 text-right font-semibold text-gray-600">Acción</th>
@@ -717,8 +717,8 @@ export default function ConfiguracionPage() {
                     ) : (
                       usuarios.map(u => (
                         <tr key={u.id} className="hover:bg-gray-50">
-                          <td className="px-3 py-2 text-gray-900 font-mono text-xs">{u.email || '—'}</td>
-                          <td className="px-3 py-2 text-gray-700">{u.nombre_completo || '—'}</td>
+                          <td className="px-3 py-2 text-gray-900 font-mono text-xs">{u.user_id || '—'}</td>
+                          <td className="px-3 py-2 text-gray-700">{u.nombre_mostrar || '—'}</td>
                           <td className="px-3 py-2">
                             <span className={`inline-flex px-2 py-0.5 rounded-full text-xs font-medium ${
                               u.rol === 'admin' ? 'bg-purple-100 text-purple-700' : 'bg-gray-100 text-gray-600'

@@ -124,7 +124,7 @@ CREATE POLICY "Tipo comprobantes admin delete" ON tipo_comprobantes FOR DELETE T
 
 -- Comprobantes: lectura todos, escritura admin
 DROP POLICY IF EXISTS "Comprobantes read all" ON comprobantes;
-CREATE POLICY "Comprobantes read all" ON comprobantes FOR SELECT TO authenticated USING (true);
+CREATE POLICY "Comprobantes read all" ON comprobantes FOR SELECT TO authenticated USING (es_admin());
 DROP POLICY IF EXISTS "Comprobantes admin write" ON comprobantes;
 CREATE POLICY "Comprobantes admin write" ON comprobantes FOR INSERT TO authenticated WITH CHECK (es_admin());
 DROP POLICY IF EXISTS "Comprobantes admin update" ON comprobantes;
@@ -134,7 +134,7 @@ CREATE POLICY "Comprobantes admin delete" ON comprobantes FOR DELETE TO authenti
 
 -- Asientos: lectura todos, escritura admin
 DROP POLICY IF EXISTS "Asientos read all" ON asientos_contables;
-CREATE POLICY "Asientos read all" ON asientos_contables FOR SELECT TO authenticated USING (true);
+CREATE POLICY "Asientos read all" ON asientos_contables FOR SELECT TO authenticated USING (es_admin());
 DROP POLICY IF EXISTS "Asientos admin write" ON asientos_contables;
 CREATE POLICY "Asientos admin write" ON asientos_contables FOR INSERT TO authenticated WITH CHECK (es_admin());
 DROP POLICY IF EXISTS "Asientos admin update" ON asientos_contables;

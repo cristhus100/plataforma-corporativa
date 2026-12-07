@@ -23,7 +23,7 @@ SET search_path = ''
 AS $$
 BEGIN
   RETURN EXISTS (
-    SELECT 1 FROM perfiles
+    SELECT 1 FROM public.perfiles
     WHERE user_id = auth.uid() AND rol = 'admin'
   );
 END;

@@ -13,7 +13,7 @@ export async function crearPeriodoNomina(formData) {
   try {
     const { supabase } = await verificarAdmin()
 
-    const validacion = validate(periodoNominaSchema, formData)
+    const validacion = await validate(periodoNominaSchema, formData)
     if (!validacion.success) throw new Error(validacion.error)
     const datos = validacion.data
 
@@ -275,7 +275,7 @@ export async function pagarNomina(nominaId, dataPago) {
   try {
     const { supabase } = await verificarAdmin()
 
-    const validacion = validate(pagoNominaSchema, dataPago)
+    const validacion = await validate(pagoNominaSchema, dataPago)
     if (!validacion.success) throw new Error(validacion.error)
     const d = validacion.data
 
@@ -308,7 +308,7 @@ export async function agregarNovedad(formData) {
   try {
     const { supabase } = await verificarAdmin()
 
-    const validacion = validate(novedadNominaSchema, formData)
+    const validacion = await validate(novedadNominaSchema, formData)
     if (!validacion.success) throw new Error(validacion.error)
     const d = validacion.data
 
@@ -345,7 +345,7 @@ export async function liquidarPrestaciones(formData) {
   try {
     const { supabase } = await verificarAdmin()
 
-    const validacion = validate(prestacionSchema, formData)
+    const validacion = await validate(prestacionSchema, formData)
     if (!validacion.success) throw new Error(validacion.error)
     const d = validacion.data
 

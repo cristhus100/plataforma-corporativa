@@ -49,4 +49,4 @@ export const trabajadorSchema = z.object({
   contacto_emergencia_parentesco: optionalString,
   activo: z.boolean().optional(),
   estado: z.string().optional().nullable(),
-}).passthrough()
+})

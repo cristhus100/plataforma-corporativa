@@ -7,4 +7,4 @@ export const anuncioSchema = z.object({
   tipo: z.string().min(1, 'Tipo es requerido').optional(),
   prioridad: z.enum(['alta', 'media', 'baja', 'urgente']).optional(),
   activo: z.boolean().optional(),
-}).passthrough()
+})

@@ -8,4 +8,4 @@ export const frenteSchema = z.object({
   ciudad: z.string().optional().nullable(),
   departamento: z.string().optional().nullable(),
   activo: z.boolean().optional(),
-}).passthrough()
+})

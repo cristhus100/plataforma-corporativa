@@ -14,4 +14,4 @@ export const vehiculoSchema = z.object({
   estado: z.enum(['operativo', 'en_mantenimiento', 'fuera_servicio']).optional(),
   kilometraje_actual: z.coerce.number().nonnegative().optional().nullable(),
   activo: z.boolean().optional(),
-}).passthrough()
+})

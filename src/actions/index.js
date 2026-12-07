@@ -404,7 +404,7 @@ export async function guardarConfiguracionAlertas(config) {
         alertar_criticos: z.boolean().optional(),
         alertar_proximos: z.boolean().optional(),
         dias_anticipacion: z.coerce.number().int().nonnegative().optional(),
-      }).passthrough(),
+      }),
       config
     )
     if (!validacion.success) throw new Error(validacion.error)
@@ -476,10 +476,18 @@ export async function actualizarAsignacionTurno(id, cambios) {
   try {
     const { supabase } = await verificarAdmin()
 
+    const idAsignacion = Number(id)
+    if (!Number.isInteger(idAsignacion) || idAsignacion <= 0) {
+      throw new Error('Asignación inválida')
+    }
+
+    const validacion = await validate(asignacionTurnoSchema.partial(), cambios)
+    if (!validacion.success) throw new Error(validacion.error)
+
     const { data: result, error } = await supabase
       .from('asignaciones_turno')
-      .update(cambios)
-      .eq('id', id)
+      .update(validacion.data)
+      .eq('id', idAsignacion)
       .select()
       .single()
 
@@ -701,7 +709,7 @@ export async function crearTipoMaquinaria(formData) {
     const { supabase } = await verificarAdmin()
 
     const validacion = await validate(
-      z.object({ nombre: z.string().min(1, 'Nombre es requerido').trim(), descripcion: z.string().optional().nullable() }).passthrough(),
+      z.object({ nombre: z.string().min(1, 'Nombre es requerido').trim(), descripcion: z.string().optional().nullable() }),
       formData
     )
     if (!validacion.success) throw new Error(validacion.error)
@@ -733,7 +741,7 @@ export async function actualizarTipoMaquinaria(id, formData) {
     const { supabase } = await verificarAdmin()
 
     const validacion = await validate(
-      z.object({ nombre: z.string().min(1).trim().optional(), descripcion: z.string().optional().nullable() }).passthrough(),
+      z.object({ nombre: z.string().min(1).trim().optional(), descripcion: z.string().optional().nullable() }),
       formData
     )
     if (!validacion.success) throw new Error(validacion.error)
@@ -794,7 +802,7 @@ export async function configurarUmbrales(umbrales) {
         horometro_maximo: z.coerce.number().nonnegative().optional().nullable(),
         intervalo_cambio_aceite: z.coerce.number().nonnegative().optional(),
         intervalo_cambio_filtros: z.coerce.number().nonnegative().optional(),
-      }).passthrough(),
+      }),
       umbrales
     )
     if (!validacion.success) throw new Error(validacion.error)
@@ -974,12 +982,25 @@ export async function actualizarRolUsuario(userId, nuevoRol) {
   try {
     const { supabase, user } = await verificarAdmin()
 
-    if (userId === user.id) {
+    const idPerfil = Number(userId)
+    if (!Number.isInteger(idPerfil) || idPerfil <= 0) {
+      throw new Error('Usuario inválido')
+    }
+
+    const { data: perfilObjetivo, error: errorPerfil } = await supabase
+      .from('perfiles')
+      .select('user_id')
+      .eq('id', idPerfil)
+      .single()
+
+    if (errorPerfil || !perfilObjetivo) throw new Error('Usuario no encontrado')
+
+    if (perfilObjetivo.user_id === user.id) {
       throw new Error('No puedes cambiar tu propio rol')
     }
 
     const validacion = await validate(
-      z.string().min(1, 'Rol es requerido'),
+      z.enum(['admin', 'usuario']),
       nuevoRol
     )
     if (!validacion.success) throw new Error(validacion.error)
@@ -987,7 +1008,7 @@ export async function actualizarRolUsuario(userId, nuevoRol) {
     const { error } = await supabase
       .from('perfiles')
       .update({ rol: validacion.data })
-      .eq('id', userId)
+      .eq('id', idPerfil)
 
     if (error) throw error
 

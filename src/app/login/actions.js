@@ -3,8 +3,21 @@
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
+import { headers } from 'next/headers'
+import { limiteExcedido, reiniciarLimite } from '@/lib/seguridad/rate-limit'
+
+async function claveCliente(accion) {
+  const h = await headers()
+  const ip = h.get('x-forwarded-for')?.split(',')[0]?.trim() || h.get('x-real-ip') || 'desconocida'
+  return `${accion}:${ip}`
+}
 
 export async function login(formData) {
+  const clave = await claveCliente('login')
+  if (limiteExcedido(clave, 10, 60_000)) {
+    return { error: 'Demasiados intentos de inicio de sesion. Espera un minuto e intenta de nuevo.' }
+  }
+
   const supabase = await createClient()
 
   const data = {
@@ -17,6 +30,8 @@ export async function login(formData) {
   if (error) {
     return { error: error.message }
   }
+
+  reiniciarLimite(clave)
 
   revalidatePath('/', 'layout')
 
@@ -33,24 +48,15 @@ export async function login(formData) {
   redirect(safeRedirect)
 }
 
-export async function signup(formData) {
-  const supabase = await createClient()
-
-  const data = {
-    email: formData.get('email'),
-    password: formData.get('password'),
-  }
-
-  const { error } = await supabase.auth.signUp(data)
-
-  if (error) {
-    return { error: error.message }
-  }
-
-  return { success: 'Revisa tu correo para confirmar la cuenta. Si ya está confirmado, inicia sesión.' }
-}
+// El registro público está deshabilitado: las cuentas las crea/invita un
+// administrador desde Supabase (Authentication → Users → Invite user).
 
 export async function resetPassword(formData) {
+  const clave = await claveCliente('reset')
+  if (limiteExcedido(clave, 5, 60_000)) {
+    return { error: 'Demasiados intentos. Espera un minuto e intenta de nuevo.' }
+  }
+
   const supabase = await createClient()
 
   const email = formData.get('email')

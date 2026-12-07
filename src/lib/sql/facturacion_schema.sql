@@ -185,7 +185,7 @@ CREATE POLICY "Tipo documentos factura admin delete"
 -- Facturas: lectura todos, escritura admin
 DROP POLICY IF EXISTS "Facturas read all" ON facturas;
 CREATE POLICY "Facturas read all"
-  ON facturas FOR SELECT TO authenticated USING (true);
+  ON facturas FOR SELECT TO authenticated USING (es_admin());
 DROP POLICY IF EXISTS "Facturas admin write" ON facturas;
 CREATE POLICY "Facturas admin write"
   ON facturas FOR INSERT TO authenticated WITH CHECK (es_admin());
@@ -199,7 +199,7 @@ CREATE POLICY "Facturas admin delete"
 -- Items factura: lectura todos, escritura admin
 DROP POLICY IF EXISTS "Items factura read all" ON items_factura;
 CREATE POLICY "Items factura read all"
-  ON items_factura FOR SELECT TO authenticated USING (true);
+  ON items_factura FOR SELECT TO authenticated USING (es_admin());
 DROP POLICY IF EXISTS "Items factura admin write" ON items_factura;
 CREATE POLICY "Items factura admin write"
   ON items_factura FOR INSERT TO authenticated WITH CHECK (es_admin());
@@ -213,7 +213,7 @@ CREATE POLICY "Items factura admin delete"
 -- Recibos caja: lectura todos, escritura admin
 DROP POLICY IF EXISTS "Recibos caja read all" ON recibos_caja;
 CREATE POLICY "Recibos caja read all"
-  ON recibos_caja FOR SELECT TO authenticated USING (true);
+  ON recibos_caja FOR SELECT TO authenticated USING (es_admin());
 DROP POLICY IF EXISTS "Recibos caja admin write" ON recibos_caja;
 CREATE POLICY "Recibos caja admin write"
   ON recibos_caja FOR INSERT TO authenticated WITH CHECK (es_admin());
@@ -227,7 +227,7 @@ CREATE POLICY "Recibos caja admin delete"
 -- Notas crédito: lectura todos, escritura admin
 DROP POLICY IF EXISTS "Notas credito read all" ON notas_credito;
 CREATE POLICY "Notas credito read all"
-  ON notas_credito FOR SELECT TO authenticated USING (true);
+  ON notas_credito FOR SELECT TO authenticated USING (es_admin());
 DROP POLICY IF EXISTS "Notas credito admin write" ON notas_credito;
 CREATE POLICY "Notas credito admin write"
   ON notas_credito FOR INSERT TO authenticated WITH CHECK (es_admin());
@@ -241,7 +241,7 @@ CREATE POLICY "Notas credito admin delete"
 -- Notas débito: lectura todos, escritura admin
 DROP POLICY IF EXISTS "Notas debito read all" ON notas_debito;
 CREATE POLICY "Notas debito read all"
-  ON notas_debito FOR SELECT TO authenticated USING (true);
+  ON notas_debito FOR SELECT TO authenticated USING (es_admin());
 DROP POLICY IF EXISTS "Notas debito admin write" ON notas_debito;
 CREATE POLICY "Notas debito admin write"
   ON notas_debito FOR INSERT TO authenticated WITH CHECK (es_admin());

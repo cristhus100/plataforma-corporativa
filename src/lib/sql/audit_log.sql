@@ -10,7 +10,7 @@ CREATE TABLE IF NOT EXISTS audit_log (
   id BIGSERIAL PRIMARY KEY,
   table_name TEXT NOT NULL,
   operation TEXT NOT NULL CHECK (operation IN ('INSERT', 'UPDATE', 'DELETE')),
-  record_id UUID,
+  record_id BIGINT,
   old_data JSONB,
   new_data JSONB,
   user_id UUID REFERENCES auth.users(id),
@@ -24,6 +24,26 @@ CREATE INDEX IF NOT EXISTS idx_audit_log_record ON audit_log(record_id);
 CREATE INDEX IF NOT EXISTS idx_audit_log_user ON audit_log(user_id);
 CREATE INDEX IF NOT EXISTS idx_audit_log_created ON audit_log(created_at DESC);
 
+-- audit_log.record_id debe ser BIGINT: todas las tablas auditadas usan id BIGSERIAL
+-- Solo convierte si NO es bigint (ALTER COLUMN TYPE falla porque vw_audit_resumen depende de la columna)
+DO $$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'audit_log'
+      AND column_name = 'record_id' AND data_type <> 'bigint'
+  ) THEN
+    DROP VIEW IF EXISTS public.vw_audit_resumen;
+    DROP INDEX IF EXISTS public.idx_audit_log_record;
+    ALTER TABLE public.audit_log RENAME COLUMN record_id TO record_id_legacy;
+    ALTER TABLE public.audit_log ADD COLUMN record_id BIGINT;
+    UPDATE public.audit_log
+      SET record_id = record_id_legacy::text::bigint
+      WHERE record_id_legacy::text ~ '^[0-9]+$';
+    CREATE INDEX idx_audit_log_record ON public.audit_log(record_id);
+  END IF;
+END $$;
+
 -- 2. Función genérica de auditoría
 CREATE OR REPLACE FUNCTION audit_trigger_func()
 RETURNS TRIGGER AS $$
@@ -36,17 +56,17 @@ BEGIN
   _user_email := (SELECT email FROM auth.users WHERE id = auth.uid());
 
   IF TG_OP = 'INSERT' THEN
-    INSERT INTO audit_log (table_name, operation, record_id, new_data, user_id, user_email)
+    INSERT INTO public.audit_log (table_name, operation, record_id, new_data, user_id, user_email)
     VALUES (TG_TABLE_NAME, 'INSERT', NEW.id, row_to_json(NEW)::jsonb, _user_id, _user_email);
     RETURN NEW;
 
   ELSIF TG_OP = 'UPDATE' THEN
-    INSERT INTO audit_log (table_name, operation, record_id, old_data, new_data, user_id, user_email)
+    INSERT INTO public.audit_log (table_name, operation, record_id, old_data, new_data, user_id, user_email)
     VALUES (TG_TABLE_NAME, 'UPDATE', NEW.id, row_to_json(OLD)::jsonb, row_to_json(NEW)::jsonb, _user_id, _user_email);
     RETURN NEW;
 
   ELSIF TG_OP = 'DELETE' THEN
-    INSERT INTO audit_log (table_name, operation, record_id, old_data, user_id, user_email)
+    INSERT INTO public.audit_log (table_name, operation, record_id, old_data, user_id, user_email)
     VALUES (TG_TABLE_NAME, 'DELETE', OLD.id, row_to_json(OLD)::jsonb, _user_id, _user_email);
     RETURN OLD;
   END IF;
@@ -123,7 +143,8 @@ CREATE POLICY "audit_log admin select"
   USING (es_admin());
 
 -- 5. Vista resumen para consultas rápidas
-CREATE OR REPLACE VIEW vw_audit_resumen AS
+CREATE OR REPLACE VIEW vw_audit_resumen
+WITH (security_invoker = true) AS
 SELECT
   id,
   table_name,

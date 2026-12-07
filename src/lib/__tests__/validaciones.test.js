@@ -87,17 +87,17 @@ describe('maquinariaSchema', () => {
     expect(result.success).toBe(false)
   })
 
-  it('rejects negative kilometraje', () => {
+  it('ignora campos removidos (kilometraje_actual ya no existe en el esquema)', () => {
     const result = validate(maquinariaSchema, {
       codigo_interno: 'M-001',
       nombre: 'Excavadora',
       tipo_maquinaria_id: 1,
       kilometraje_actual: -1,
     })
-    expect(result.success).toBe(false)
+    expect(result.success).toBe(true)
   })
 
-  it('passes through unknown fields (_foto*, etc)', () => {
+  it('strips unknown fields (_foto*, etc) instead of passing them through', () => {
     const result = maquinariaSchema.safeParse({
       codigo_interno: 'M-001',
       nombre: 'Excavadora',
@@ -106,7 +106,8 @@ describe('maquinariaSchema', () => {
       _fotoNombre: 'foto.jpg',
     })
     expect(result.success).toBe(true)
-    expect(result.data._fotoBase64).toBe('data:image/jpeg;base64,...')
+    expect(result.data._fotoBase64).toBeUndefined()
+    expect(result.data._fotoNombre).toBeUndefined()
   })
 })
 

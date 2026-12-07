@@ -13,7 +13,7 @@ export const cuentaSchema = z.object({
   descripcion: optionalString,
   pide_tercero: z.boolean().optional(),
   pide_centro_costo: z.boolean().optional(),
-}).passthrough()
+})
 
 export const asientoContableSchema = z.object({
   cuenta_id: requiredId('Cuenta contable'),
@@ -21,7 +21,7 @@ export const asientoContableSchema = z.object({
   descripcion: z.string().min(1, 'Descripción del asiento es requerida'),
   naturaleza: z.enum(['debito', 'credito']),
   valor: z.coerce.number().positive('El valor del asiento debe ser mayor a cero'),
-}).passthrough()
+})
 
 export const comprobanteSchema = z.object({
   tipo_comprobante_id: requiredId('Tipo de comprobante'),
@@ -29,4 +29,4 @@ export const comprobanteSchema = z.object({
   concepto: requiredString('Concepto'),
   origen: z.string().optional(),
   lineas: z.string().min(1, 'Debe haber al menos una línea'),
-}).passthrough()
+})

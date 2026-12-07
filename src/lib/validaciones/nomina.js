@@ -10,7 +10,7 @@ export const periodoNominaSchema = z.object({
   fecha_fin: z.string().min(1, 'Fecha de fin es requerida'),
   fecha_pago: z.string().optional().nullable(),
   observaciones: optionalString,
-}).passthrough()
+})
 
 export const novedadNominaSchema = z.object({
   trabajador_id: requiredId('Trabajador'),
@@ -21,13 +21,13 @@ export const novedadNominaSchema = z.object({
   dias: z.coerce.number().int().nonnegative().optional().nullable(),
   valor: montoSchema,
   descripcion: optionalString,
-}).passthrough()
+})
 
 export const pagoNominaSchema = z.object({
   fecha_pago: z.string().optional(),
   medio_pago: z.enum(['transferencia', 'efectivo', 'cheque', 'nomina_electronica']),
   numero_comprobante: optionalString,
-}).passthrough()
+})
 
 export const prestacionSchema = z.object({
   trabajador_id: requiredId('Trabajador'),
@@ -41,4 +41,4 @@ export const prestacionSchema = z.object({
   valor_pagado: z.coerce.number().nonnegative().optional(),
   fecha_pago: z.string().optional().nullable(),
   observaciones: optionalString,
-}).passthrough()
+})

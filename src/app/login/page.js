@@ -4,7 +4,7 @@ import { useState, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import Image from 'next/image'
-import { login, signup } from './actions'
+import { login } from './actions'
 import { Eye, EyeOff, Loader2 } from 'lucide-react'
 
 export default function LoginPage() {
@@ -18,19 +18,16 @@ export default function LoginPage() {
 function LoginForm() {
   const router = useRouter()
   const searchParams = useSearchParams()
-  const [isLogin, setIsLogin] = useState(true)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
-  const [success, setSuccess] = useState(null)
 
   async function handleSubmit(e) {
     e.preventDefault()
     setLoading(true)
     setError(null)
-    setSuccess(null)
 
     const form = new FormData()
     form.append('email', email)
@@ -38,15 +35,10 @@ function LoginForm() {
     const redirectParam = searchParams.get('redirect')
     if (redirectParam) form.append('redirect', redirectParam)
 
-    const result = isLogin
-      ? await login(form)
-      : await signup(form)
+    const result = await login(form)
 
     if (result?.error) {
       setError(result.error)
-      setLoading(false)
-    } else if (result?.success) {
-      setSuccess(result.success)
       setLoading(false)
     }
     // login() hace redirect internamente si es exitoso
@@ -100,14 +92,8 @@ function LoginForm() {
             </div>
           </div>
 
-          <h2 className="text-2xl font-bold text-gray-900 mb-1">
-            {isLogin ? 'Iniciar Sesión' : 'Crear Cuenta'}
-          </h2>
-          <p className="text-gray-500 text-sm mb-8">
-            {isLogin
-              ? 'Ingresa tus credenciales para acceder'
-              : 'Regístrate para acceder a la plataforma'}
-          </p>
+          <h2 className="text-2xl font-bold text-gray-900 mb-1">Iniciar Sesión</h2>
+          <p className="text-gray-500 text-sm mb-8">Ingresa tus credenciales para acceder</p>
 
           <form onSubmit={handleSubmit} className="space-y-5">
             <div>
@@ -149,24 +135,16 @@ function LoginForm() {
                   {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                 </button>
               </div>
-              {isLogin && (
-                <div className="mt-1.5 text-right">
-                  <Link href="/forgot-password" className="text-xs text-gray-500 hover:text-[#1A1A1A] hover:underline">
-                    ¿Olvidaste tu contraseña?
-                  </Link>
-                </div>
-              )}
+              <div className="mt-1.5 text-right">
+                <Link href="/forgot-password" className="text-xs text-gray-500 hover:text-[#1A1A1A] hover:underline">
+                  ¿Olvidaste tu contraseña?
+                </Link>
+              </div>
             </div>
 
             {error && (
               <div className="bg-red-50 border border-red-200 rounded-lg p-3">
                 <p className="text-sm text-red-700">{error}</p>
-              </div>
-            )}
-
-            {success && (
-              <div className="bg-green-50 border border-green-200 rounded-lg p-3">
-                <p className="text-sm text-green-700">{success}</p>
               </div>
             )}
 
@@ -178,29 +156,17 @@ function LoginForm() {
               {loading ? (
                 <>
                   <Loader2 size={16} className="animate-spin" />
-                  {isLogin ? 'Ingresando...' : 'Creando cuenta...'}
+                  Ingresando...
                 </>
               ) : (
-                isLogin ? 'Ingresar' : 'Crear Cuenta'
+                'Ingresar'
               )}
             </button>
           </form>
 
-          <div className="mt-8 text-center">
-            <p className="text-sm text-gray-500">
-              {isLogin ? '¿No tienes cuenta?' : '¿Ya tienes cuenta?'}{' '}
-              <button
-                onClick={() => {
-                  setIsLogin(!isLogin)
-                  setError(null)
-                  setSuccess(null)
-                }}
-                className="text-[#1A1A1A] font-semibold hover:underline"
-              >
-                {isLogin ? 'Regístrate' : 'Inicia sesión'}
-              </button>
-            </p>
-          </div>
+          <p className="mt-8 text-center text-sm text-gray-500">
+            ¿No tienes cuenta? Solicítala al administrador.
+          </p>
         </div>
       </div>
     </div>

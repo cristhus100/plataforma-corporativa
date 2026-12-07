@@ -57,6 +57,26 @@ export async function proxy(request) {
     return NextResponse.redirect(url)
   }
 
+  // Módulos financieros: solo administradores.
+  // La protección real está en RLS (02_lectura_solo_admin.sql); esto evita
+  // que un usuario sin permiso llegue a pantallas que verá vacías.
+  const adminPaths = ['/nomina', '/contabilidad', '/facturacion']
+  const isAdminPath = adminPaths.some(p => pathname === p || pathname.startsWith(`${p}/`))
+  if (user && isAdminPath) {
+    const { data: perfil } = await supabase
+      .from('perfiles')
+      .select('rol')
+      .eq('user_id', user.id)
+      .maybeSingle()
+
+    if (perfil?.rol !== 'admin') {
+      const url = request.nextUrl.clone()
+      url.pathname = '/'
+      url.search = ''
+      return NextResponse.redirect(url)
+    }
+  }
+
   return supabaseResponse
 }
 
