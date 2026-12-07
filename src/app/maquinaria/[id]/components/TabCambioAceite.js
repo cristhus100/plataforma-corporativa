@@ -69,7 +69,7 @@ export default function TabCambioAceite({ maquinariaId, maquinaria, onUpdate, is
 
   const origen = typeof window !== 'undefined' ? window.location.origin : '';
   const qrUrl = urlQrCabina(maquinariaId, origen);
-  const qrLocal = esOrigenLocal(origen);
+  const qrLocal = esOrigenLocal(qrUrl);
 
   const AlertIconAceite = estadoAceite === 'VENCIDO' ? AlertTriangle
     : estadoAceite === 'CRITICO' ? AlertCircle

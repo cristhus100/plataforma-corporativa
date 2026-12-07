@@ -38,7 +38,7 @@ export default function TabChecklistDiario({ maquinariaId, maquinaria, onUpdate,
 
   const origen = typeof window !== 'undefined' ? window.location.origin : '';
   const qrUrl = urlQrCabina(maquinariaId, origen);
-  const qrLocal = esOrigenLocal(origen);
+  const qrLocal = esOrigenLocal(qrUrl);
 
   // Form state
   const [operador, setOperador] = useState('');
