@@ -29,6 +29,7 @@ import {
   Wind,
 } from 'lucide-react';
 import QRCode from 'qrcode';
+import { urlQrCabina, esOrigenLocal } from '@/lib/utils/qr';
 import { useToast } from '@/context/ToastContext';
 
 export default function TabCambioAceite({ maquinariaId, maquinaria, onUpdate, isAdmin = false }) {
@@ -66,9 +67,9 @@ export default function TabCambioAceite({ maquinariaId, maquinaria, onUpdate, is
   const horasDesdeCambioFiltroAire = calcularHorasDesdeCambio(maquinaria.horometro_actual, maquinaria.ultimo_cambio_filtro_aire_horometro);
   const configFiltroAire = getEstadoAceiteConfig(estadoFiltroAire);
 
-  const qrUrl = typeof window !== 'undefined'
-    ? `${window.location.origin}/mantenimiento/cambio-aceite/${maquinariaId}`
-    : '';
+  const origen = typeof window !== 'undefined' ? window.location.origin : '';
+  const qrUrl = urlQrCabina(maquinariaId, origen);
+  const qrLocal = esOrigenLocal(origen);
 
   const AlertIconAceite = estadoAceite === 'VENCIDO' ? AlertTriangle
     : estadoAceite === 'CRITICO' ? AlertCircle
@@ -515,14 +516,20 @@ export default function TabCambioAceite({ maquinariaId, maquinaria, onUpdate, is
       {/* QR Code */}
       <div className="bg-white rounded-lg border border-gray-200 p-6">
         <h3 className="text-sm font-semibold text-gray-900 mb-4 flex items-center gap-2">
-          <QrCode className="w-4 h-4" /> Código QR para Registro de Horómetro
+          <QrCode className="w-4 h-4" /> Código QR de la máquina
         </h3>
+        {qrLocal && (
+          <div className="mb-4 bg-yellow-50 border border-yellow-200 rounded-lg p-3 text-sm text-yellow-800 flex items-start gap-2">
+            <AlertTriangle className="w-4 h-4 mt-0.5 flex-shrink-0" />
+            Estás en la versión local: este QR apunta a tu computador y no abre desde un celular. Descárgalo desde la página publicada.
+          </div>
+        )}
         <div className="flex justify-center">
           <div className="bg-white p-4 rounded-lg border border-gray-200 inline-block">
             <canvas ref={canvasRef} />
           </div>
         </div>
-        <p className="text-center text-xs text-gray-500 mt-3">Escanea para registrar lecturas de horómetro</p>
+        <p className="text-center text-xs text-gray-500 mt-3">Es el mismo QR del checklist: checklist diario, registro de turno (horómetro) y tanqueos</p>
       </div>
 
       {/* Historial */}

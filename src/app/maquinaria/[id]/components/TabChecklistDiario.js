@@ -6,6 +6,7 @@ import { formatearFecha } from '@/lib/utils/maquinaria';
 import { useToast } from '@/context/ToastContext';
 import { CHECKLIST_ITEMS, ESTADOS_CHECKLIST } from '@/lib/utils/checklist';
 import QRCode from 'qrcode';
+import { urlQrCabina, esOrigenLocal } from '@/lib/utils/qr';
 import {
   ClipboardCheck,
   AlertTriangle,
@@ -35,9 +36,9 @@ export default function TabChecklistDiario({ maquinariaId, maquinaria, onUpdate,
   const [checklistOk, setChecklistOk] = useState(false);
   const [expandedId, setExpandedId] = useState(null);
 
-  const qrUrl = typeof window !== 'undefined'
-    ? `${window.location.origin}/mantenimiento/checklist/${maquinariaId}`
-    : '';
+  const origen = typeof window !== 'undefined' ? window.location.origin : '';
+  const qrUrl = urlQrCabina(maquinariaId, origen);
+  const qrLocal = esOrigenLocal(origen);
 
   // Form state
   const [operador, setOperador] = useState('');
@@ -85,7 +86,7 @@ export default function TabChecklistDiario({ maquinariaId, maquinaria, onUpdate,
   const handleDownloadQR = () => {
     if (!canvasRef.current) return;
     const link = document.createElement('a');
-    link.download = `QR-Checklist-${maquinaria.codigo_interno || maquinariaId}.png`;
+    link.download = `QR-${maquinaria.codigo_interno || maquinariaId}.png`;
     link.href = canvasRef.current.toDataURL('image/png');
     link.click();
   };
@@ -239,18 +240,24 @@ export default function TabChecklistDiario({ maquinariaId, maquinaria, onUpdate,
         </div>
       </div>
 
-      {/* QR Code para el operador (cabina): Checklist y Tanqueos */}
+      {/* QR único de cabina: checklist, registro de turno y tanqueos */}
       <div className="bg-white rounded-lg border border-gray-200 p-6">
         <h3 className="text-sm font-semibold text-gray-900 mb-4 flex items-center gap-2">
-          <QrCode className="w-4 h-4" /> Código QR para Checklist y Tanqueos
+          <QrCode className="w-4 h-4" /> Código QR de la máquina
         </h3>
+        {qrLocal && (
+          <div className="mb-4 bg-yellow-50 border border-yellow-200 rounded-lg p-3 text-sm text-yellow-800 flex items-start gap-2">
+            <AlertTriangle className="w-4 h-4 mt-0.5 flex-shrink-0" />
+            Estás en la versión local: este QR apunta a tu computador y no abre desde un celular. Descárgalo desde la página publicada.
+          </div>
+        )}
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4 sm:justify-center">
           <div className="bg-white p-3 rounded-lg border border-gray-200">
             <canvas ref={canvasRef} />
           </div>
           <div className="flex-1 flex flex-col sm:flex-row items-center justify-center gap-2 text-center sm:text-left">
             <p className="text-sm text-gray-500">
-              Escanea desde la cabina para registrar checklist diario y tanqueos sin iniciar sesión.
+              Un solo QR por máquina: desde la cabina el operador hace el checklist, registra su turno (horómetro) y los tanqueos, sin iniciar sesión.
             </p>
             <button
               onClick={handleDownloadQR}
