@@ -104,7 +104,7 @@ export default function DetallePeriodoPage() {
         .from('nominas')
         .select(`
           *,
-          trabajador:trabajador_id(id, nombre, primer_apellido, cedula, cargo_legacy, salario)
+          trabajador:trabajador_id(id, nombre, primer_apellido, cedula, cargo:cargos(nombre))
         `)
         .eq('periodo_nomina_id', periodoId)
         .order('trabajador_id');
@@ -345,7 +345,7 @@ export default function DetallePeriodoPage() {
                       </td>
                       <td className="px-4 py-3 text-sm font-medium text-gray-900">{nombre}</td>
                       <td className="px-4 py-3 text-sm font-mono text-gray-700">{t?.cedula || '—'}</td>
-                      <td className="px-4 py-3 text-sm text-gray-700">{t?.cargo_legacy || '—'}</td>
+                      <td className="px-4 py-3 text-sm text-gray-700">{t?.cargo?.nombre || '—'}</td>
                       <td className="px-4 py-3 text-sm text-right text-gray-700">{formatCOP(n.salario_base)}</td>
                       <td className="px-4 py-3 text-sm text-right text-gray-700">{formatCOP(n.sueldo_basico)}</td>
                       <td className="px-4 py-3 text-sm text-right text-gray-700">{formatCOP(n.auxilio_transporte)}</td>

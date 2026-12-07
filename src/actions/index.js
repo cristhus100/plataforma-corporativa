@@ -13,6 +13,7 @@ import { createClient } from '@/lib/supabase/server'
 import { verificarAdmin, formatearError, validate } from './helpers'
 import { z } from 'zod'
 import { trabajadorSchema } from '@/lib/validaciones/trabajador'
+import { guardarSalario } from '@/lib/utils/trabajador'
 import { maquinariaSchema } from '@/lib/validaciones/maquinaria'
 import { vehiculoSchema } from '@/lib/validaciones/vehiculo'
 import { anuncioSchema } from '@/lib/validaciones/anuncio'
@@ -31,9 +32,11 @@ export async function crearTrabajador(formData) {
 
     const validacion = await validate(trabajadorSchema, formData)
     if (!validacion.success) throw new Error(validacion.error)
+    // El salario vive en trabajadores_salario (solo admin), no en trabajadores
+    const { salario, ...resto } = validacion.data
     const datos = {
-      ...validacion.data,
-      tipo_documento: validacion.data.tipo_documento || 'CC',
+      ...resto,
+      tipo_documento: resto.tipo_documento || 'CC',
       activo: true,
     }
 
@@ -44,6 +47,8 @@ export async function crearTrabajador(formData) {
       .single()
 
     if (error) throw error
+
+    await guardarSalario(supabase, data.id, salario)
 
     revalidatePath('/trabajadores')
     return { success: true, id: data.id }
@@ -61,7 +66,7 @@ export async function actualizarTrabajador(id, formData) {
 
     const validacion = await validate(trabajadorSchema, formData)
     if (!validacion.success) throw new Error(validacion.error)
-    const datos = { ...validacion.data }
+    const { salario, ...datos } = validacion.data
     Object.keys(datos).forEach(k => { if (datos[k] === '' || datos[k] === undefined) delete datos[k] })
 
     const { error } = await supabase
@@ -70,6 +75,8 @@ export async function actualizarTrabajador(id, formData) {
       .eq('id', id)
 
     if (error) throw error
+
+    await guardarSalario(supabase, id, salario)
 
     revalidatePath(`/trabajadores/${id}`)
     revalidatePath('/trabajadores')

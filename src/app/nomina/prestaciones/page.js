@@ -74,7 +74,7 @@ export default function PrestacionesPage() {
       setError(null);
       const [liqRes, trabRes] = await Promise.all([
         supabase.from('liquidacion_prestaciones').select('*, trabajador:trabajador_id(id, nombre, primer_apellido, cedula)').order('created_at', { ascending: false }),
-        supabase.from('trabajadores').select('id, nombre, primer_apellido, cedula, salario').eq('activo', true).order('primer_apellido'),
+        supabase.from('trabajadores').select('id, nombre, primer_apellido, cedula').eq('activo', true).order('primer_apellido'),
       ]);
       setLiquidaciones(liqRes.data || []);
       setTrabajadores(trabRes.data || []);

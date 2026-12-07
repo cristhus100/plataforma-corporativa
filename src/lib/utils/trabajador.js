@@ -67,6 +67,30 @@ export function getPrimerApellido(trabajador) {
   return '';
 }
 
+/**
+ * Extrae el salario de la relación embebida `trabajadores_salario`
+ * (PostgREST la devuelve como objeto o como arreglo según la versión).
+ * Devuelve null si no hay salario o el usuario no es admin (RLS).
+ */
+export function extraerSalario(relacion) {
+  const fila = Array.isArray(relacion) ? relacion[0] : relacion;
+  const valor = fila?.salario;
+  return valor === null || valor === undefined ? null : Number(valor);
+}
+
+/**
+ * Guarda el salario de un trabajador en la tabla solo-admin.
+ * Un salario vacío o 0 no se guarda (el formulario convierte '' en 0).
+ */
+export async function guardarSalario(supabase, trabajadorId, salario) {
+  const valor = Number(salario);
+  if (!Number.isFinite(valor) || valor <= 0) return;
+  const { error } = await supabase
+    .from('trabajadores_salario')
+    .upsert({ trabajador_id: Number(trabajadorId), salario: valor }, { onConflict: 'trabajador_id' });
+  if (error) throw error;
+}
+
 export function getNombreCorto(trabajador) {
   const nombre = getPrimerNombre(trabajador);
   const apellido = getPrimerApellido(trabajador);

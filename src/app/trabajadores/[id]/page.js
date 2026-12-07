@@ -6,7 +6,7 @@ import { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
-import { getNombreCompleto, ESTADOS_TRABAJADOR } from '@/lib/utils/trabajador';
+import { getNombreCompleto, ESTADOS_TRABAJADOR, extraerSalario } from '@/lib/utils/trabajador';
 import { useRole } from '@/context/RoleContext';
 import TabDocumentos from './components/TabDocumentos';
 import { useToast } from '@/context/ToastContext';
@@ -52,13 +52,16 @@ export default function DetalleTrabajadorPage() {
           *,
           cargo:cargos(id, nombre),
           departamento_area:departamentos(id, nombre),
-          frente_trabajo:frentes_trabajo!frente_trabajo_id(id, codigo, nombre)
+          frente_trabajo:frentes_trabajo!frente_trabajo_id(id, codigo, nombre),
+          trabajadores_salario(salario)
         `)
         .eq('id', trabajadorId)
         .single();
 
       if (error) throw error;
-      setTrabajador(data);
+      // trabajadores_salario solo devuelve datos a admin (RLS)
+      const { trabajadores_salario, ...resto } = data;
+      setTrabajador({ ...resto, salario: extraerSalario(trabajadores_salario) });
     } catch (err) {
       console.error('Error cargando trabajador:', err);
       addToast('Error al cargar datos del trabajador', { type: 'error' })
@@ -363,6 +366,7 @@ export default function DetalleTrabajadorPage() {
               formatearMoneda={formatearMoneda}
               cargoNombre={cargoNombre}
               deptoNombre={deptoNombre}
+              mostrarSalario={isAdmin}
             />
           )}
 
@@ -435,7 +439,7 @@ function TabInformacion({ trabajador, edad, formatearFecha, nombreCompleto }) {
 // =====================================
 // TAB: Información Laboral
 // =====================================
-function TabLaboral({ trabajador, antiguedad, formatearFecha, formatearMoneda, cargoNombre, deptoNombre }) {
+function TabLaboral({ trabajador, antiguedad, formatearFecha, formatearMoneda, cargoNombre, deptoNombre, mostrarSalario }) {
   const InfoRow = ({ label, value }) => (
     <div className="py-3 border-b border-gray-100 last:border-0">
       <dt className="text-sm text-gray-500 mb-1">{label}</dt>
@@ -467,7 +471,9 @@ function TabLaboral({ trabajador, antiguedad, formatearFecha, formatearMoneda, c
             }
           />
           <InfoRow label="Fecha Fin Contrato" value={formatearFecha(trabajador.fecha_fin_contrato)} />
-          <InfoRow label="Salario" value={formatearMoneda(trabajador.salario)} />
+          {mostrarSalario && (
+            <InfoRow label="Salario" value={formatearMoneda(trabajador.salario)} />
+          )}
         </dl>
       </div>
 

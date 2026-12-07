@@ -34,7 +34,7 @@ export default function ReciboPage() {
         .from('nominas')
         .select(`
           *,
-          trabajador:trabajador_id(*),
+          trabajador:trabajador_id(*, cargo:cargos(nombre)),
           periodo:periodo_nomina_id(*)
         `)
         .eq('id', nominaId)
@@ -164,7 +164,7 @@ export default function ReciboPage() {
             </div>
             <div className="flex justify-between">
               <span className="text-gray-500">Cargo:</span>
-              <span className="font-medium text-gray-900 text-right">{t?.cargo_legacy || '—'}</span>
+              <span className="font-medium text-gray-900 text-right">{t?.cargo?.nombre || '—'}</span>
             </div>
             <div className="flex justify-between">
               <span className="text-gray-500">Tipo Contrato:</span>

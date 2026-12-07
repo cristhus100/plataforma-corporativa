@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase/server'
 import { verificarAdmin, formatearError, validate } from './helpers'
 import { periodoNominaSchema, novedadNominaSchema, pagoNominaSchema, prestacionSchema } from '@/lib/validaciones/nomina'
 import { liquidarNomina, generarCodigoPeriodo, generarCodigoNomina } from '@/lib/utils/nomina'
+import { extraerSalario } from '@/lib/utils/trabajador'
 
 /**
  * Crear un período de nómina
@@ -87,14 +88,18 @@ export async function generarNomina(periodoId) {
     if (periodo.estado !== 'abierto') throw new Error('El período no está abierto')
 
     // Obtener trabajadores activos
-    const { data: trabajadores, error: errTrab } = await supabase
+    // El salario está en trabajadores_salario (solo admin); !inner descarta
+    // a los trabajadores que no tienen salario asignado.
+    const { data: filas, error: errTrab } = await supabase
       .from('trabajadores')
-      .select('*')
+      .select('*, trabajadores_salario!inner(salario)')
       .eq('activo', true)
       .eq('estado', 'activo')
-      .not('salario', 'is', null)
 
     if (errTrab) throw errTrab
+    const trabajadores = (filas || [])
+      .map(({ trabajadores_salario, ...t }) => ({ ...t, salario: extraerSalario(trabajadores_salario) }))
+      .filter(t => t.salario !== null)
     if (!trabajadores || trabajadores.length === 0) {
       throw new Error('No hay trabajadores activos con salario asignado')
     }
