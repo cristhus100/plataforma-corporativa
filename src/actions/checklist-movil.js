@@ -90,9 +90,11 @@ async function limitePorIp(accion, max = 20, ventanaMs = 10 * 60_000) {
   return limiteExcedido(`qr:${accion}:${ip}`, max, ventanaMs)
 }
 
-function fallo(contexto, err) {
+const ERROR_CARGA = 'No se pudo cargar el equipo. Revisa la conexión e intenta de nuevo.'
+
+function fallo(contexto, err, mensaje = ERROR_GENERICO) {
   console.error(`[qr-cabina] ${contexto}:`, err)
-  return { success: false, error: ERROR_GENERICO }
+  return { success: false, error: mensaje }
 }
 
 async function leerIntervalos(supabase) {
@@ -128,7 +130,7 @@ export async function obtenerMaquinariaMovil(maquinariaId) {
       .eq('id', id.data)
       .maybeSingle()
 
-    if (error) return fallo('obtenerMaquinariaMovil', error)
+    if (error) return fallo('obtenerMaquinariaMovil', error, ERROR_CARGA)
     if (!data) return { success: false, error: 'Equipo no encontrado' }
 
     const [{ data: checklistHoy }, intervalos] = await Promise.all([
@@ -148,7 +150,7 @@ export async function obtenerMaquinariaMovil(maquinariaId) {
       intervalos,
     }
   } catch (err) {
-    return fallo('obtenerMaquinariaMovil', err)
+    return fallo('obtenerMaquinariaMovil', err, ERROR_CARGA)
   }
 }
 
@@ -340,12 +342,12 @@ export async function obtenerVehiculoMovil(vehiculoId) {
       .eq('id', id.data)
       .maybeSingle()
 
-    if (error) return fallo('obtenerVehiculoMovil', error)
+    if (error) return fallo('obtenerVehiculoMovil', error, ERROR_CARGA)
     if (!data) return { success: false, error: 'Vehículo no encontrado' }
 
     return { success: true, vehiculo: data }
   } catch (err) {
-    return fallo('obtenerVehiculoMovil', err)
+    return fallo('obtenerVehiculoMovil', err, ERROR_CARGA)
   }
 }
 
