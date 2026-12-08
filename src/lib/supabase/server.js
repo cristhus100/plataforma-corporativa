@@ -13,9 +13,15 @@ export async function createClient() {
           return cookieStore.getAll()
         },
         setAll(cookiesToSet) {
-          cookiesToSet.forEach(({ name, value, options }) =>
-            cookieStore.set(name, value, options)
-          )
+          try {
+            cookiesToSet.forEach(({ name, value, options }) =>
+              cookieStore.set(name, value, options)
+            )
+          } catch {
+            // Llamado desde un Server Component: ahí no se pueden escribir
+            // cookies. Es seguro ignorarlo porque proxy.js refresca la sesión
+            // en cada petición.
+          }
         },
       },
     }

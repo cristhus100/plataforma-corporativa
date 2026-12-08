@@ -12,6 +12,7 @@ import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { verificarAdmin, formatearError, validate } from './helpers'
 import { z } from 'zod'
+import { hoyColombia } from '@/lib/utils/fecha'
 import { trabajadorSchema } from '@/lib/validaciones/trabajador'
 import { guardarSalario } from '@/lib/utils/trabajador'
 import { maquinariaSchema } from '@/lib/validaciones/maquinaria'
@@ -60,14 +61,15 @@ export async function crearTrabajador(formData) {
 /**
  * Actualizar un trabajador existente
  */
-export async function actualizarTrabajador(id, formData) {
+export async function actualizarTrabajador(id, formData, opciones = {}) {
   try {
     const { supabase } = await verificarAdmin()
 
     const validacion = await validate(trabajadorSchema, formData)
     if (!validacion.success) throw new Error(validacion.error)
     const { salario, ...datos } = validacion.data
-    Object.keys(datos).forEach(k => { if (datos[k] === '' || datos[k] === undefined) delete datos[k] })
+    // undefined = no enviado (no se toca); null = vaciar el campo
+    Object.keys(datos).forEach(k => { if (datos[k] === undefined) delete datos[k] })
 
     const { error } = await supabase
       .from('trabajadores')
@@ -77,6 +79,20 @@ export async function actualizarTrabajador(id, formData) {
     if (error) throw error
 
     await guardarSalario(supabase, id, salario)
+
+    // Historial de cambios (visible para todos: la pantalla nunca incluye montos de salario)
+    const descripcion = typeof opciones.descripcionHistorial === 'string'
+      ? opciones.descripcionHistorial.trim().slice(0, 2000)
+      : ''
+    if (descripcion) {
+      const { error: errHist } = await supabase.from('historial_trabajadores').insert({
+        trabajador_id: Number(id),
+        tipo_evento: 'actualizacion',
+        descripcion,
+        fecha_evento: new Date().toISOString(),
+      })
+      if (errHist) console.error('[actualizarTrabajador] historial:', errHist)
+    }
 
     revalidatePath(`/trabajadores/${id}`)
     revalidatePath('/trabajadores')
@@ -181,7 +197,8 @@ export async function actualizarMaquinaria(id, formData) {
     const validacion = await validate(maquinariaSchema, dataToValidate)
     if (!validacion.success) throw new Error(validacion.error)
     const datos = { ...validacion.data }
-    Object.keys(datos).forEach(k => { if (datos[k] === '' || datos[k] === null) delete datos[k] })
+    // '' → null para poder vaciar campos opcionales (antes se ignoraban)
+    Object.keys(datos).forEach(k => { if (datos[k] === '') datos[k] = null })
 
     const { error } = await supabase
       .from('maquinaria')
@@ -276,7 +293,8 @@ export async function actualizarVehiculo(id, formData) {
     const validacion = await validate(vehiculoSchema, dataToValidate)
     if (!validacion.success) throw new Error(validacion.error)
     const datos = { ...validacion.data }
-    Object.keys(datos).forEach(k => { if (datos[k] === '' || datos[k] === null) delete datos[k] })
+    // '' → null para poder vaciar campos opcionales (antes se ignoraban)
+    Object.keys(datos).forEach(k => { if (datos[k] === '') datos[k] = null })
 
     const { error } = await supabase
       .from('vehiculos')
@@ -306,6 +324,64 @@ export async function eliminarVehiculo(id) {
     if (error) throw error
 
     revalidatePath('/vehiculos')
+    return { success: true }
+  } catch (err) {
+    return formatearError(err)
+  }
+}
+
+const mantenimientoVehiculoSchema = z.object({
+  vehiculoId: z.coerce.number().int().positive(),
+  tecnico_nombre: z.string().trim()
+    .min(2, 'Ingresa el nombre del técnico (mínimo 2 caracteres)')
+    .max(100, 'Nombre demasiado largo'),
+  tipo: z.enum(['aceite', 'filtro_combustible']),
+})
+
+/**
+ * Registra cambio de aceite o de filtro de combustible de un vehículo:
+ * historial (registros_vehiculos) + "último cambio" en el vehículo, con el
+ * kilometraje actual leído en el servidor y la fecha de Colombia.
+ */
+export async function registrarMantenimientoVehiculo(datos) {
+  try {
+    const { supabase } = await verificarAdmin()
+    const validacion = await validate(mantenimientoVehiculoSchema, datos)
+    if (!validacion.success) throw new Error(validacion.error)
+    const d = validacion.data
+
+    const { data: vehiculo, error: errVeh } = await supabase
+      .from('vehiculos')
+      .select('kilometraje_actual')
+      .eq('id', d.vehiculoId)
+      .eq('activo', true)
+      .maybeSingle()
+    if (errVeh) throw errVeh
+    if (!vehiculo) throw new Error('Vehículo no encontrado')
+
+    const km = Number(vehiculo.kilometraje_actual) || 0
+    const hoy = hoyColombia()
+
+    const { error: errInsert } = await supabase.from('registros_vehiculos').insert([{
+      vehiculo_id: d.vehiculoId,
+      operador_nombre: d.tecnico_nombre,
+      fecha: hoy,
+      kilometraje_inicial: km,
+      kilometraje_final: km,
+      es_cambio_aceite: d.tipo === 'aceite',
+      es_cambio_filtro_combustible: d.tipo === 'filtro_combustible',
+    }])
+    if (errInsert) throw errInsert
+
+    const prefijo = d.tipo === 'aceite' ? 'ultimo_cambio_aceite' : 'ultimo_cambio_filtro_combustible'
+    const { error: errUpdate } = await supabase.from('vehiculos').update({
+      [`${prefijo}_horometro`]: km,
+      [`${prefijo}_fecha`]: hoy,
+      [`${prefijo}_operador`]: d.tecnico_nombre,
+    }).eq('id', d.vehiculoId)
+    if (errUpdate) throw errUpdate
+
+    revalidatePath(`/vehiculos/${d.vehiculoId}`)
     return { success: true }
   } catch (err) {
     return formatearError(err)

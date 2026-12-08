@@ -7,6 +7,7 @@ import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
 import { useRole } from '@/context/RoleContext';
+import { eliminarMaquinaria } from '@/actions';
 import {
   getEstadoBadge,
   getEstadoLabel,
@@ -82,47 +83,20 @@ export default function MaquinariaDetallePage() {
     }
   }, [params.id]);
 
+  // Borrado lógico en el servidor (activo = false): se conservan documentos,
+  // fotos e historial. Antes se borraba todo, sin vuelta atrás, desde el navegador.
   const handleEliminar = async () => {
     setEliminando(true);
     setErrorEliminar(null);
-    try {
-      // Eliminar fotos del storage
-      const { data: fotos } = await supabase
-        .from('fotos_maquinaria')
-        .select('ruta_archivo')
-        .eq('maquinaria_id', params.id);
-      if (fotos && fotos.length > 0) {
-        await supabase.storage
-          .from('fotos-maquinaria')
-          .remove(fotos.map(f => f.ruta_archivo));
-      }
-
-      // Eliminar documentos del storage
-      const { data: docs } = await supabase
-        .from('documentos_maquinaria')
-        .select('ruta_archivo')
-        .eq('maquinaria_id', params.id);
-      if (docs && docs.length > 0) {
-        await supabase.storage
-          .from('documentos-maquinaria')
-          .remove(docs.map(d => d.ruta_archivo));
-      }
-
-      // La maquinaria se elimina en cascada (documentos, fotos, historial)
-      const { error } = await supabase
-        .from('maquinaria')
-        .delete()
-        .eq('id', params.id);
-
-      if (error) throw error;
-      router.push('/maquinaria');
-      router.refresh();
-    } catch (err) {
-      setErrorEliminar(err.message);
+    const res = await eliminarMaquinaria(params.id);
+    if (res?.error) {
+      setErrorEliminar(res.error);
       setEliminando(false);
+      return;
     }
+    router.push('/maquinaria');
+    router.refresh();
   };
-
   if (loading) {
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
@@ -242,7 +216,7 @@ export default function MaquinariaDetallePage() {
           </div>
           <div>
             <h2 className="text-lg font-semibold text-gray-900">Zona de Peligro</h2>
-            <p className="text-sm text-gray-500">Eliminar esta maquinaria permanentemente</p>
+            <p className="text-sm text-gray-500">Dar de baja esta maquinaria</p>
           </div>
         </div>
         {!mostrarModal ? (
@@ -257,7 +231,7 @@ export default function MaquinariaDetallePage() {
             <p className="text-sm text-red-800 font-medium">
               ¿Estás seguro de eliminar <strong>{maquinaria.nombre}</strong> ({maquinaria.codigo_interno})?
             </p>
-            <p className="text-xs text-red-600">Esta acción NO se puede deshacer. Se eliminarán documentos, fotos, historial y registros de mantenimiento asociados.</p>
+            <p className="text-xs text-red-600">Quedará como &ldquo;dada de baja&rdquo;: sale de los listados y su QR deja de aceptar registros. Documentos, fotos e historial se conservan.</p>
             {errorEliminar && (
               <div className="bg-red-100 border border-red-300 rounded p-2 text-sm text-red-700">{errorEliminar}</div>
             )}

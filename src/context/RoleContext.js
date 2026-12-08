@@ -77,8 +77,13 @@ export function RoleProvider({ children }) {
     return () => subscription.unsubscribe()
   }, [fetchPerfil])
 
+  // Refleja de inmediato un nombre cambiado desde /perfil (sin recargar)
+  const actualizarNombrePerfil = useCallback((nombre) => {
+    setState(prev => (prev.perfil ? { ...prev, perfil: { ...prev.perfil, nombre_mostrar: nombre } } : prev))
+  }, [])
+
   return (
-    <RoleContext.Provider value={state}>
+    <RoleContext.Provider value={{ ...state, actualizarNombrePerfil }}>
       {children}
     </RoleContext.Provider>
   )

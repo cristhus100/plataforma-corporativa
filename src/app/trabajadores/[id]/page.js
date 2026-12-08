@@ -10,6 +10,7 @@ import { getNombreCompleto, ESTADOS_TRABAJADOR, extraerSalario } from '@/lib/uti
 import { useRole } from '@/context/RoleContext';
 import TabDocumentos from './components/TabDocumentos';
 import { useToast } from '@/context/ToastContext';
+import { eliminarTrabajador } from '@/actions';
 
 const TABS = [
   { id: 'informacion', label: 'Información Personal' },
@@ -71,51 +72,20 @@ export default function DetalleTrabajadorPage() {
     }
   }, [trabajadorId]);
 
+  // Borrado lógico en el servidor (activo = false): se conservan documentos,
+  // fotos e historial. Antes se borraba todo, sin vuelta atrás, desde el navegador.
   const handleEliminar = async () => {
     setEliminando(true);
     setErrorEliminar(null);
-
-    try {
-      const { data: archivos } = await supabase.storage
-        .from('documentos-trabajadores')
-        .list(trabajadorId);
-
-      if (archivos && archivos.length > 0) {
-        const rutasArchivos = archivos.map(
-          (archivo) => `${trabajadorId}/${archivo.name}`
-        );
-        await supabase.storage
-          .from('documentos-trabajadores')
-          .remove(rutasArchivos);
-      }
-
-      await supabase
-        .from('historial_trabajadores')
-        .delete()
-        .eq('trabajador_id', trabajadorId);
-
-      await supabase
-        .from('documentos_trabajadores')
-        .delete()
-        .eq('trabajador_id', trabajadorId);
-
-      const { error: errorDelete } = await supabase
-        .from('trabajadores')
-        .delete()
-        .eq('id', trabajadorId);
-
-      if (errorDelete) throw errorDelete;
-
-      router.push('/trabajadores');
-      router.refresh();
-    } catch (err) {
-      console.error('Error al eliminar:', err);
-      addToast('Error al eliminar trabajador', { type: 'error' })
-      setErrorEliminar('No se pudo eliminar: ' + err.message);
+    const res = await eliminarTrabajador(trabajadorId);
+    if (res?.error) {
+      setErrorEliminar(res.error);
       setEliminando(false);
+      return;
     }
+    router.push('/trabajadores');
+    router.refresh();
   };
-
   const formatearFecha = (fecha) => {
     if (!fecha) return 'No registrada';
     return new Date(fecha).toLocaleDateString('es-CO', {
@@ -216,7 +186,7 @@ export default function DetalleTrabajadorPage() {
 
             <div className="bg-red-50 border border-red-200 rounded-lg p-4 mb-4">
               <p className="text-sm text-red-800 mb-2">
-                Estás a punto de eliminar <strong>permanentemente</strong> a:
+                Estás a punto de <strong>retirar</strong> a:
               </p>
               <p className="text-base font-semibold text-red-900">{nombreCompleto}</p>
               {trabajador.cedula && (
@@ -225,7 +195,7 @@ export default function DetalleTrabajadorPage() {
             </div>
 
             <div className="bg-orange-50 border border-orange-200 rounded-lg p-4 mb-4">
-              <p className="text-sm font-medium text-orange-800 mb-2">&#9888;&#65039; Esta acción NO se puede deshacer. Se eliminarán:</p>
+              <p className="text-sm font-medium text-orange-800 mb-2">Quedará como retirado y saldrá de los listados y de la nómina. Se conservan:</p>
               <ul className="text-sm text-orange-700 list-disc list-inside space-y-1">
                 <li>Datos personales y laborales</li>
                 <li>Documentos cargados</li>

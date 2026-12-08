@@ -11,6 +11,7 @@ import { ArrowLeft, Save, Loader2, AlertTriangle, Car } from 'lucide-react';
 import { useToast } from '@/context/ToastContext';
 
 import { ESTADOS_VEHICULO_LIST as ESTADOS_VEHICULO } from '@/lib/utils/vehiculo';
+import { actualizarVehiculo } from '@/actions';
 
 export default function EditarVehiculoPage() {
   const params = useParams();
@@ -95,12 +96,8 @@ export default function EditarVehiculoPage() {
       };
       Object.keys(payload).forEach(k => { if (payload[k] === '') payload[k] = null; });
 
-      const { error: updateError } = await supabase
-        .from('vehiculos')
-        .update(payload)
-        .eq('id', params.id);
-
-      if (updateError) throw updateError;
+      const res = await actualizarVehiculo(params.id, payload);
+      if (res?.error) throw new Error(res.error);
       router.push(`/vehiculos/${params.id}`);
     } catch (err) {
       setError(err.message);

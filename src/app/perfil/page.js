@@ -4,12 +4,21 @@ import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { useRole } from '@/context/RoleContext'
+import { actualizarMiNombre } from '@/actions/perfil'
 import { User, Mail, Shield, Calendar, Loader2, Save, Check, Eye, EyeOff } from 'lucide-react'
+
+function mensajeErrorPassword(error) {
+  if (error?.code === 'same_password') return 'La nueva contraseña debe ser distinta de la actual.'
+  if (error?.code === 'weak_password') return 'La contraseña es muy débil. Usa una más larga, con letras y números.'
+  if (error?.code === 'reauthentication_needed') return 'Por seguridad, cierra sesión, vuelve a entrar e intenta de nuevo.'
+  if (error?.status === 429) return 'Demasiados intentos. Espera unos minutos.'
+  return 'No se pudo cambiar la contraseña. Intenta de nuevo.'
+}
 
 export default function PerfilPage() {
   const router = useRouter()
   const supabase = createClient()
-  const { user, perfil, loading: roleLoading } = useRole()
+  const { user, perfil, loading: roleLoading, actualizarNombrePerfil } = useRole()
 
   const [nombreMostrar, setNombreMostrar] = useState('')
   const [guardandoPerfil, setGuardandoPerfil] = useState(false)
@@ -37,14 +46,14 @@ export default function PerfilPage() {
     setPerfilExito(null)
     setPerfilError(null)
 
-    const { error } = await supabase
-      .from('perfiles')
-      .update({ nombre_mostrar: nombreMostrar.trim() })
-      .eq('user_id', user.id)
+    // Antes se escribía directo en la tabla: para usuarios no admin la RLS
+    // bloqueaba el cambio en silencio y aun así se mostraba "actualizado".
+    const res = await actualizarMiNombre(nombreMostrar)
 
-    if (error) {
-      setPerfilError(error.message)
+    if (res?.error) {
+      setPerfilError(res.error)
     } else {
+      actualizarNombrePerfil?.(res.nombre)
       setPerfilExito('Nombre actualizado correctamente')
       setTimeout(() => setPerfilExito(null), 3000)
     }
@@ -72,7 +81,7 @@ export default function PerfilPage() {
     const { error } = await supabase.auth.updateUser({ password: newPassword })
 
     if (error) {
-      setPasswordError(error.message)
+      setPasswordError(mensajeErrorPassword(error))
     } else {
       setPasswordExito('Contraseña actualizada correctamente')
       setNewPassword('')

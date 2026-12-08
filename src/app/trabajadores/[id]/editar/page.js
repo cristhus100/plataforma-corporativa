@@ -8,7 +8,8 @@ import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
 import { useRole } from '@/context/RoleContext';
 import { useToast } from '@/context/ToastContext';
-import { extraerSalario, guardarSalario } from '@/lib/utils/trabajador';
+import { extraerSalario } from '@/lib/utils/trabajador';
+import { actualizarTrabajador } from '@/actions';
 
 export default function EditarTrabajadorPage() {
   const router = useRouter();
@@ -292,37 +293,21 @@ export default function EditarTrabajadorPage() {
       delete datosActualizar.cargo_legacy;
       delete datosActualizar.departamento_legacy;
 
-      // El salario va en trabajadores_salario (solo admin), no en trabajadores
-      const salarioNuevo = datosActualizar.salario;
-      delete datosActualizar.salario;
-
-      const { error: errorUpdate } = await supabase
-        .from('trabajadores')
-        .update(datosActualizar)
-        .eq('id', trabajadorId);
-
-      if (errorUpdate) throw errorUpdate;
-
-      if (String(formData.salario) !== String(datosOriginales?.salario)) {
-        await guardarSalario(supabase, trabajadorId, salarioNuevo);
+      // El salario solo se envía si cambió (se guarda en trabajadores_salario, solo admin)
+      if (String(formData.salario) === String(datosOriginales?.salario)) {
+        delete datosActualizar.salario;
       }
 
-      if (cambios.length > 0) {
-        // El historial es visible para todos: nunca escribir montos de salario
-        const descripcion = cambios
-          .map((c) => c.campo === 'Salario'
-            ? 'Salario: (actualizado)'
-            : `${c.campo}: "${c.valor_anterior}" → "${c.valor_nuevo}"`)
-          .join(' | ');
+      // El historial es visible para todos: nunca escribir montos de salario
+      const descripcionHistorial = cambios
+        .map((c) => c.campo === 'Salario'
+          ? 'Salario: (actualizado)'
+          : `${c.campo}: "${c.valor_anterior}" → "${c.valor_nuevo}"`)
+        .join(' | ');
 
-        await supabase.from('historial_trabajadores').insert({
-          trabajador_id: trabajadorId,
-          tipo_evento: 'actualizacion',
-          descripcion: descripcion,
-          fecha_evento: new Date().toISOString(),
-        });
-      }
-
+      // Datos, salario e historial se guardan en el servidor con validación
+      const res = await actualizarTrabajador(trabajadorId, datosActualizar, { descripcionHistorial });
+      if (res?.error) throw new Error(res.error);
       router.push(`/trabajadores/${trabajadorId}`);
     } catch (err) {
       console.error('Error actualizando trabajador:', err);

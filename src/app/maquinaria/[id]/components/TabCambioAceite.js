@@ -32,6 +32,7 @@ import QRCode from 'qrcode';
 import { urlQrMantenimiento, esOrigenLocal } from '@/lib/utils/qr';
 import { hoyColombia } from '@/lib/utils/fecha';
 import { useToast } from '@/context/ToastContext';
+import { registrarMantenimientoAdmin } from '@/actions/checklist-movil';
 
 export default function TabCambioAceite({ maquinariaId, maquinaria, onUpdate, isAdmin = false }) {
   const { addToast } = useToast();
@@ -145,129 +146,41 @@ export default function TabCambioAceite({ maquinariaId, maquinaria, onUpdate, is
     }
   };
 
-  const handleCambioAceite = async () => {
-    if (!tecnicoAceite.trim()) {
+  // Los tres cambios usan la misma acción del servidor que el QR de
+  // mantenimiento: historial + "último cambio" con validación en servidor.
+  const registrarCambio = async (tipo, tecnico, setGuardando, alTerminar, cambio) => {
+    if (!tecnico.trim()) {
       setError('Ingresa el nombre del técnico');
       return;
     }
-    try {
-      setGuardandoAceite(true);
-      setError(null);
-      const hoy = hoyColombia();
-      const hActual = maquinaria.horometro_actual || 0;
-
-      const { error: errInsert } = await supabase.from('registros_horometro').insert([{
-        maquinaria_id: maquinariaId,
-        operador_nombre: tecnicoAceite.trim(),
-        fecha: hoy,
-        horometro_inicial: hActual,
-        horometro_final: hActual,
-        es_cambio_aceite: true,
-      }]);
-      if (errInsert) throw errInsert;
-
-      const { error: err } = await supabase.from('maquinaria').update({
-        ultimo_cambio_aceite_horometro: hActual,
-        ultimo_cambio_aceite_fecha: hoy,
-        ultimo_cambio_aceite_operador: tecnicoAceite.trim(),
-      }).eq('id', maquinariaId);
-      if (err) throw err;
-
-      setConfirmarAceite(false);
-      setTecnicoAceite('');
-      setCambioRealizado('aceite');
-      setTimeout(() => setCambioRealizado(null), 3000);
-      if (onUpdate) onUpdate();
-      cargarLecturas();
-    } catch (err) {
-      setError(err.message || 'Error al realizar el cambio de aceite');
-    } finally {
-      setGuardandoAceite(false);
-    }
-  };
-
-  const handleCambioFiltro = async () => {
-    if (!tecnicoFiltro.trim()) {
-      setError('Ingresa el nombre del técnico');
+    setGuardando(true);
+    setError(null);
+    const res = await registrarMantenimientoAdmin({
+      maquinariaId: Number(maquinariaId),
+      tecnico_nombre: tecnico.trim(),
+      tipos: [tipo],
+      horometro: Number(maquinaria.horometro_actual) || 0,
+    });
+    setGuardando(false);
+    if (!res?.success) {
+      setError(res?.error || 'No se pudo registrar el cambio');
       return;
     }
-    try {
-      setGuardandoFiltro(true);
-      setError(null);
-      const hoy = hoyColombia();
-      const hActual = maquinaria.horometro_actual || 0;
-
-      const { error: errInsert } = await supabase.from('registros_horometro').insert([{
-        maquinaria_id: maquinariaId,
-        operador_nombre: tecnicoFiltro.trim(),
-        fecha: hoy,
-        horometro_inicial: hActual,
-        horometro_final: hActual,
-        es_cambio_filtro_combustible: true,
-      }]);
-      if (errInsert) throw errInsert;
-
-      const { error: err } = await supabase.from('maquinaria').update({
-        ultimo_cambio_filtro_combustible_horometro: hActual,
-        ultimo_cambio_filtro_combustible_fecha: hoy,
-        ultimo_cambio_filtro_combustible_operador: tecnicoFiltro.trim(),
-      }).eq('id', maquinariaId);
-      if (err) throw err;
-
-      setConfirmarFiltro(false);
-      setTecnicoFiltro('');
-      setCambioRealizado('filtro');
-      setTimeout(() => setCambioRealizado(null), 3000);
-      if (onUpdate) onUpdate();
-      cargarLecturas();
-    } catch (err) {
-      setError(err.message || 'Error al cambiar los filtros de combustible');
-    } finally {
-      setGuardandoFiltro(false);
-    }
+    alTerminar();
+    setCambioRealizado(cambio);
+    setTimeout(() => setCambioRealizado(null), 3000);
+    if (onUpdate) onUpdate();
+    cargarLecturas();
   };
 
-  const handleCambioFiltroAire = async () => {
-    if (!tecnicoAire.trim()) {
-      setError('Ingresa el nombre del técnico');
-      return;
-    }
-    try {
-      setGuardandoAire(true);
-      setError(null);
-      const hoy = hoyColombia();
-      const hActual = maquinaria.horometro_actual || 0;
+  const handleCambioAceite = () => registrarCambio('aceite', tecnicoAceite, setGuardandoAceite,
+    () => { setConfirmarAceite(false); setTecnicoAceite(''); }, 'aceite');
 
-      const { error: errInsert } = await supabase.from('registros_horometro').insert([{
-        maquinaria_id: maquinariaId,
-        operador_nombre: tecnicoAire.trim(),
-        fecha: hoy,
-        horometro_inicial: hActual,
-        horometro_final: hActual,
-        es_cambio_filtro_aire: true,
-      }]);
-      if (errInsert) throw errInsert;
+  const handleCambioFiltro = () => registrarCambio('filtro_combustible', tecnicoFiltro, setGuardandoFiltro,
+    () => { setConfirmarFiltro(false); setTecnicoFiltro(''); }, 'filtro');
 
-      const { error: err } = await supabase.from('maquinaria').update({
-        ultimo_cambio_filtro_aire_horometro: hActual,
-        ultimo_cambio_filtro_aire_fecha: hoy,
-        ultimo_cambio_filtro_aire_operador: tecnicoAire.trim(),
-        ultima_condicion_filtro_aire: 'buena',
-      }).eq('id', maquinariaId);
-      if (err) throw err;
-      cargarLecturas();
-
-      setConfirmarAire(false);
-      setTecnicoAire('');
-      setCambioRealizado('aire');
-      setTimeout(() => setCambioRealizado(null), 3000);
-      if (onUpdate) onUpdate();
-    } catch (err) {
-      setError(err.message || 'Error al cambiar los filtros de aire');
-    } finally {
-      setGuardandoAire(false);
-    }
-  };
+  const handleCambioFiltroAire = () => registrarCambio('filtro_aire', tecnicoAire, setGuardandoAire,
+    () => { setConfirmarAire(false); setTecnicoAire(''); }, 'aire');
 
   if (error && !lecturas.length) {
     return (

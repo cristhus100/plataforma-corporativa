@@ -17,11 +17,11 @@
 import { revalidatePath } from 'next/cache'
 import { headers } from 'next/headers'
 import { z } from 'zod'
-import { validate } from './helpers'
+import { validate, verificarAdmin } from './helpers'
 import { createServiceClient } from '@/lib/supabase/service'
 import { CHECKLIST_ITEMS } from '@/lib/utils/checklist'
 import { hoyColombia, validarFechaTurno } from '@/lib/utils/fecha'
-import { limiteExcedido } from '@/lib/seguridad/rate-limit'
+import { limiteGlobal, ipDeCabeceras } from '@/lib/seguridad/rate-limit'
 
 const ERROR_GENERICO = 'No se pudo guardar el registro. Intenta de nuevo o avisa al administrador.'
 const ERROR_LIMITE = 'Demasiados envíos seguidos. Espera unos minutos e intenta de nuevo.'
@@ -98,9 +98,8 @@ const MAX_KM_POR_REGISTRO = 5000
 // ─── Helpers ─────────────────────────────────────────────────
 
 async function limitePorIp(accion, max = 20, ventanaMs = 10 * 60_000) {
-  const h = await headers()
-  const ip = h.get('x-forwarded-for')?.split(',')[0]?.trim() || h.get('x-real-ip') || 'desconocida'
-  return limiteExcedido(`qr:${accion}:${ip}`, max, ventanaMs)
+  // Contador global (base de datos), compartido por todas las instancias
+  return limiteGlobal(`qr:${accion}:${ipDeCabeceras(await headers())}`, max, ventanaMs)
 }
 
 const ERROR_CARGA = 'No se pudo cargar el equipo. Revisa la conexión e intenta de nuevo.'
@@ -146,6 +145,7 @@ export async function obtenerMaquinariaMovil(maquinariaId) {
         'ultimo_cambio_filtro_aire_horometro', 'ultimo_cambio_filtro_aire_fecha',
       ].join(', '))
       .eq('id', id.data)
+      .eq('activo', true) // un equipo dado de baja no acepta registros por QR
       .maybeSingle()
 
     if (error) return fallo('obtenerMaquinariaMovil', error, ERROR_CARGA)
@@ -190,6 +190,7 @@ export async function guardarChecklistMovil(datos) {
       .from('maquinaria')
       .select('horometro_actual')
       .eq('id', maquinariaId)
+      .eq('activo', true) // un equipo dado de baja no acepta registros por QR
       .maybeSingle()
 
     if (!maquina) return { success: false, error: 'Equipo no encontrado' }
@@ -247,6 +248,7 @@ export async function guardarTanqueoMovil(datos) {
       .from('maquinaria')
       .select('horometro_actual')
       .eq('id', maquinariaId)
+      .eq('activo', true) // un equipo dado de baja no acepta registros por QR
       .maybeSingle()
 
     if (!maquina) return { success: false, error: 'Equipo no encontrado' }
@@ -296,6 +298,7 @@ export async function guardarHorometroMovil(datos) {
       .from('maquinaria')
       .select('horometro_actual')
       .eq('id', d.maquinariaId)
+      .eq('activo', true) // un equipo dado de baja no acepta registros por QR
       .maybeSingle()
 
     if (!maquina) return { success: false, error: 'Equipo no encontrado' }
@@ -354,14 +357,36 @@ export async function registrarMantenimientoMovil(datos) {
     const validacion = await validate(mantenimientoSchema, datos)
     if (!validacion.success) return { success: false, error: validacion.error }
 
-    const d = validacion.data
+    return await aplicarMantenimiento(createServiceClient(), validacion.data)
+  } catch (err) {
+    return fallo('registrarMantenimientoMovil', err)
+  }
+}
+
+/**
+ * Lo mismo, desde el panel de administración (pestaña Aceite y filtros).
+ * Usa la sesión del admin (RLS) en vez de la service role.
+ */
+export async function registrarMantenimientoAdmin(datos) {
+  try {
+    const { supabase } = await verificarAdmin()
+    const validacion = await validate(mantenimientoSchema, datos)
+    if (!validacion.success) return { success: false, error: validacion.error }
+    return await aplicarMantenimiento(supabase, validacion.data)
+  } catch (err) {
+    return fallo('registrarMantenimientoAdmin', err, err instanceof Error ? err.message : ERROR_GENERICO)
+  }
+}
+
+// Núcleo compartido: historial en registros_horometro + "último cambio" en la máquina
+async function aplicarMantenimiento(supabase, d) {
     const tipos = [...new Set(d.tipos)]
-    const supabase = createServiceClient()
 
     const { data: maquina } = await supabase
       .from('maquinaria')
       .select('horometro_actual')
       .eq('id', d.maquinariaId)
+      .eq('activo', true) // un equipo dado de baja no acepta registros por QR
       .maybeSingle()
 
     if (!maquina) return { success: false, error: 'Equipo no encontrado' }
@@ -420,9 +445,6 @@ export async function registrarMantenimientoMovil(datos) {
     revalidatePath('/maquinaria')
 
     return { success: true, tipos, horometro: d.horometro, fecha: hoy }
-  } catch (err) {
-    return fallo('registrarMantenimientoMovil', err)
-  }
 }
 
 // ─── Vehículos ───────────────────────────────────────────────
@@ -442,6 +464,7 @@ export async function obtenerVehiculoMovil(vehiculoId) {
       .from('vehiculos')
       .select('id, nombre, placa, kilometraje_actual')
       .eq('id', id.data)
+      .eq('activo', true) // un equipo dado de baja no acepta registros por QR
       .maybeSingle()
 
     if (error) return fallo('obtenerVehiculoMovil', error, ERROR_CARGA)
@@ -474,6 +497,7 @@ export async function guardarKilometrajeMovil(datos) {
       .from('vehiculos')
       .select('kilometraje_actual')
       .eq('id', d.vehiculoId)
+      .eq('activo', true) // un equipo dado de baja no acepta registros por QR
       .maybeSingle()
 
     if (!vehiculo) return { success: false, error: 'Vehículo no encontrado' }

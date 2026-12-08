@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { useToast } from '@/context/ToastContext';
+import { registrarMantenimientoVehiculo } from '@/actions';
 import {
   calcularEstadoAceite,
   calcularHorasDesdeCambio,
@@ -133,87 +134,33 @@ export default function TabMantenimiento({ vehiculoId, vehiculo, onUpdate, isAdm
     }
   };
 
-  const handleCambioAceite = async () => {
-    if (!tecnicoAceite.trim()) {
+  // Historial + "último cambio" en el servidor, con fecha de Colombia
+  // (antes: dos escrituras desde el navegador y fecha UTC).
+  const registrarCambio = async (tipo, tecnico, setGuardando, alTerminar, cambio) => {
+    if (!tecnico.trim()) {
       setError('Ingresa el nombre del técnico');
       return;
     }
-    try {
-      setGuardandoAceite(true);
-      setError(null);
-      const hoy = new Date().toISOString().split('T')[0];
-      const kmActual = vehiculo.kilometraje_actual || 0;
-
-      const { error: errInsert } = await supabase.from('registros_vehiculos').insert([{
-        vehiculo_id: vehiculoId,
-        operador_nombre: tecnicoAceite.trim(),
-        fecha: hoy,
-        kilometraje_inicial: kmActual,
-        kilometraje_final: kmActual,
-        es_cambio_aceite: true,
-      }]);
-      if (errInsert) throw errInsert;
-
-      const { error: err } = await supabase.from('vehiculos').update({
-        ultimo_cambio_aceite_horometro: kmActual,
-        ultimo_cambio_aceite_fecha: hoy,
-        ultimo_cambio_aceite_operador: tecnicoAceite.trim(),
-      }).eq('id', vehiculoId);
-      if (err) throw err;
-
-      setConfirmarAceite(false);
-      setTecnicoAceite('');
-      setCambioRealizado('aceite');
-      setTimeout(() => setCambioRealizado(null), 3000);
-      if (onUpdate) onUpdate();
-      cargarLecturas();
-    } catch (err) {
-      setError(err.message || 'Error al realizar el cambio de aceite');
-    } finally {
-      setGuardandoAceite(false);
-    }
-  };
-
-  const handleCambioFiltro = async () => {
-    if (!tecnicoFiltro.trim()) {
-      setError('Ingresa el nombre del técnico');
+    setGuardando(true);
+    setError(null);
+    const res = await registrarMantenimientoVehiculo({ vehiculoId: Number(vehiculoId), tecnico_nombre: tecnico.trim(), tipo });
+    setGuardando(false);
+    if (res?.error) {
+      setError(res.error);
       return;
     }
-    try {
-      setGuardandoFiltro(true);
-      setError(null);
-      const hoy = new Date().toISOString().split('T')[0];
-      const kmActual = vehiculo.kilometraje_actual || 0;
-
-      const { error: errInsert } = await supabase.from('registros_vehiculos').insert([{
-        vehiculo_id: vehiculoId,
-        operador_nombre: tecnicoFiltro.trim(),
-        fecha: hoy,
-        kilometraje_inicial: kmActual,
-        kilometraje_final: kmActual,
-        es_cambio_filtro_combustible: true,
-      }]);
-      if (errInsert) throw errInsert;
-
-      const { error: err } = await supabase.from('vehiculos').update({
-        ultimo_cambio_filtro_combustible_horometro: kmActual,
-        ultimo_cambio_filtro_combustible_fecha: hoy,
-        ultimo_cambio_filtro_combustible_operador: tecnicoFiltro.trim(),
-      }).eq('id', vehiculoId);
-      if (err) throw err;
-
-      setConfirmarFiltro(false);
-      setTecnicoFiltro('');
-      setCambioRealizado('filtro');
-      setTimeout(() => setCambioRealizado(null), 3000);
-      if (onUpdate) onUpdate();
-      cargarLecturas();
-    } catch (err) {
-      setError(err.message || 'Error al cambiar los filtros de combustible');
-    } finally {
-      setGuardandoFiltro(false);
-    }
+    alTerminar();
+    setCambioRealizado(cambio);
+    setTimeout(() => setCambioRealizado(null), 3000);
+    if (onUpdate) onUpdate();
+    cargarLecturas();
   };
+
+  const handleCambioAceite = () => registrarCambio('aceite', tecnicoAceite, setGuardandoAceite,
+    () => { setConfirmarAceite(false); setTecnicoAceite(''); }, 'aceite');
+
+  const handleCambioFiltro = () => registrarCambio('filtro_combustible', tecnicoFiltro, setGuardandoFiltro,
+    () => { setConfirmarFiltro(false); setTecnicoFiltro(''); }, 'filtro');
 
   if (error && !lecturas.length) {
     return (

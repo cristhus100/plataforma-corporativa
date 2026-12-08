@@ -13,6 +13,7 @@ import TabDocumentos from './components/TabDocumentos';
 import TabMantenimiento from './components/TabMantenimiento';
 import TabHistorial from './components/TabHistorial';
 import { useToast } from '@/context/ToastContext';
+import { eliminarVehiculo } from '@/actions';
 
 import {
   getEstadoLabel, getEstadoBadge, getEstadoIcon,
@@ -57,19 +58,20 @@ export default function VehiculoDetallePage() {
     }
   }
 
+  // Borrado lógico en el servidor (activo = false): se conservan documentos,
+  // fotos e historial. Antes se borraba todo, sin vuelta atrás, desde el navegador.
   const handleEliminar = async () => {
     setEliminando(true);
     setErrorEliminar(null);
-    try {
-      const { error } = await supabase.from('vehiculos').delete().eq('id', params.id);
-      if (error) throw error;
-      router.push('/vehiculos');
-    } catch (err) {
-      setErrorEliminar(err.message);
+    const res = await eliminarVehiculo(params.id);
+    if (res?.error) {
+      setErrorEliminar(res.error);
       setEliminando(false);
+      return;
     }
+    router.push('/vehiculos');
+    router.refresh();
   };
-
   if (loading) {
     return <div className="max-w-5xl mx-auto"><DetailSkeleton /></div>;
   }
@@ -148,7 +150,7 @@ export default function VehiculoDetallePage() {
           </div>
           <div>
             <h2 className="text-lg font-semibold text-gray-900">Zona de Peligro</h2>
-            <p className="text-sm text-gray-500">Eliminar este vehículo permanentemente</p>
+            <p className="text-sm text-gray-500">Dar de baja este vehículo</p>
           </div>
         </div>
         {errorEliminar && (
@@ -164,7 +166,7 @@ export default function VehiculoDetallePage() {
         ) : (
           <div className="bg-red-50 border border-red-200 rounded-lg p-4 space-y-3">
             <p className="text-sm text-red-800 font-medium">¿Estás seguro de eliminar <strong>{vehiculo.nombre}</strong> ({vehiculo.placa})?</p>
-            <p className="text-xs text-red-600">Esta acción NO se puede deshacer.</p>
+            <p className="text-xs text-red-600">El vehículo saldrá de los listados y su QR dejará de aceptar registros. Sus documentos e historial se conservan.</p>
             <div className="flex gap-2">
               <button onClick={handleEliminar} disabled={eliminando}
                 className="px-4 py-2 bg-red-600 text-white rounded-lg text-sm font-medium hover:bg-red-700 disabled:opacity-50">

@@ -8,6 +8,7 @@ import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 import { useRole } from '@/context/RoleContext'
 import { useToast } from '@/context/ToastContext'
+import { actualizarMaquinaria } from '@/actions'
 
 export default function EditarMaquinariaPage() {
   const supabase = createClient()
@@ -146,12 +147,8 @@ export default function EditarMaquinariaPage() {
         if (dataToUpdate[key] === '') dataToUpdate[key] = null
       })
 
-      const { error: updateError } = await supabase
-        .from('maquinaria')
-        .update(dataToUpdate)
-        .eq('id', params.id)
-
-      if (updateError) throw updateError
+      const res = await actualizarMaquinaria(params.id, dataToUpdate)
+      if (res?.error) throw new Error(res.error)
 
       router.push(`/maquinaria/${params.id}`)
     } catch (err) {

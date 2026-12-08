@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { headers } from 'next/headers'
-import { limiteExcedido, reiniciarLimite } from '@/lib/seguridad/rate-limit'
+import { limiteGlobal, reiniciarLimiteGlobal, ipDeCabeceras } from '@/lib/seguridad/rate-limit'
 import { rutaSegura } from '@/lib/utils/ruta-segura'
 
 /** Dominio público del sitio para los enlaces de los correos. */
@@ -20,31 +20,38 @@ async function urlSitio() {
 }
 
 async function claveCliente(accion) {
-  const h = await headers()
-  const ip = h.get('x-forwarded-for')?.split(',')[0]?.trim() || h.get('x-real-ip') || 'desconocida'
-  return `${accion}:${ip}`
+  return `${accion}:${ipDeCabeceras(await headers())}`
 }
 
 export async function login(formData) {
+  const email = String(formData.get('email') || '').trim().toLowerCase()
+  const password = String(formData.get('password') || '')
+  if (!email || !password) return { error: 'Escribe tu correo y tu contraseña.' }
+
+  // Límite por IP (10/min) y por cuenta (20 cada 15 min, aunque cambie la IP).
+  // Contador global en la base: vale para todas las instancias de Vercel.
   const clave = await claveCliente('login')
-  if (limiteExcedido(clave, 10, 60_000)) {
-    return { error: 'Demasiados intentos de inicio de sesion. Espera un minuto e intenta de nuevo.' }
+  const claveCuenta = `login-cuenta:${email}`
+  if (await limiteGlobal(clave, 10, 60_000)) {
+    return { error: 'Demasiados intentos de inicio de sesión. Espera un minuto e intenta de nuevo.' }
+  }
+  if (await limiteGlobal(claveCuenta, 20, 15 * 60_000)) {
+    return { error: 'Demasiados intentos para esta cuenta. Espera 15 minutos e intenta de nuevo.' }
   }
 
   const supabase = await createClient()
-
-  const data = {
-    email: formData.get('email'),
-    password: formData.get('password'),
-  }
-
-  const { error } = await supabase.auth.signInWithPassword(data)
+  const { error } = await supabase.auth.signInWithPassword({ email, password })
 
   if (error) {
-    return { error: error.message }
+    // Mensaje genérico: no revelar si el correo existe ni detalles internos
+    if (error.code === 'email_not_confirmed') {
+      return { error: 'Tu cuenta aún no está confirmada. Revisa tu correo o avisa al administrador.' }
+    }
+    if (error.status !== 400) console.error('[login]', error.status, error.code)
+    return { error: 'Correo o contraseña incorrectos.' }
   }
 
-  reiniciarLimite(clave)
+  await Promise.all([reiniciarLimiteGlobal(clave), reiniciarLimiteGlobal(claveCuenta)])
 
   revalidatePath('/', 'layout')
 
@@ -58,7 +65,7 @@ export async function login(formData) {
 
 export async function resetPassword(formData) {
   const clave = await claveCliente('reset')
-  if (limiteExcedido(clave, 5, 60_000)) {
+  if (await limiteGlobal(clave, 5, 60_000)) {
     return { error: 'Demasiados intentos. Espera un minuto e intenta de nuevo.' }
   }
 
