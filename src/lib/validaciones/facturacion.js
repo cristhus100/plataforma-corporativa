@@ -26,11 +26,19 @@ export const itemFacturaSchema = z.object({
   codigo_item: optionalString,
   descripcion: requiredString('Descripción del ítem'),
   cantidad: z.coerce.number().positive('La cantidad debe ser mayor a 0'),
-  unidad: z.string().optional(),
+  unidad: z.string().max(30).optional(),
   valor_unitario: z.coerce.number().nonnegative('El valor unitario no puede ser negativo'),
-  descuento_item: z.coerce.number().nonnegative().optional(),
+  descuento_item: z.coerce.number().nonnegative('El descuento no puede ser negativo').optional(),
   porcentaje_iva: z.coerce.number().min(0).max(100).optional(),
-})
+}).refine(
+  (i) => (i.descuento_item || 0) <= i.cantidad * i.valor_unitario,
+  { message: 'El descuento no puede ser mayor al valor del ítem', path: ['descuento_item'] }
+)
+
+export const itemsFacturaSchema = z
+  .array(itemFacturaSchema)
+  .min(1, 'La factura debe tener al menos un ítem')
+  .max(200, 'La factura no puede tener más de 200 ítems')
 
 export const facturaSchema = z.object({
   tipo_documento_id: requiredId('Tipo de documento'),
@@ -47,7 +55,8 @@ export const reciboCajaSchema = z.object({
   valor_pagado: z.coerce.number().positive('El valor del pago debe ser mayor a cero'),
   valor_aplicado: z.coerce.number().nonnegative().optional(),
   fecha_pago: z.string().optional(),
-  forma_pago: z.enum(['efectivo', 'transferencia', 'cheque', 'tarjeta_credito', 'tarjeta_debito', 'otro']).optional(),
+  // Mismos valores que el CHECK de recibos_caja.forma_pago en la base de datos
+  forma_pago: z.enum(['efectivo', 'transferencia', 'cheque', 'tarjeta_credito', 'tarjeta_debito', 'consignacion']).optional(),
   numero_comprobante_transaccion: optionalString,
   banco_origen: optionalString,
   notas: optionalString,

@@ -7,7 +7,8 @@ import { useRouter, useParams } from 'next/navigation'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 import { useRole } from '@/context/RoleContext'
-import { formatCOP } from '@/lib/utils/facturacion'
+import { formatCOP, calcularValoresFactura } from '@/lib/utils/facturacion'
+import { actualizarFactura } from '@/actions/facturacion'
 import { ArrowLeft, Save, Loader2, Plus, Trash2 } from 'lucide-react'
 import { useToast } from '@/context/ToastContext'
 
@@ -34,8 +35,7 @@ export default function EditarFacturaPage() {
   })
 
   const [items, setItems] = useState([])
-
-  const API_BASE = process.env.NEXT_PUBLIC_SUPABASE_URL
+  const [bloqueo, setBloqueo] = useState(null)
 
   useEffect(() => {
     if (!roleLoading && !isAdmin) {
@@ -62,6 +62,9 @@ export default function EditarFacturaPage() {
       setTiposDocumento(tiposRes.data || [])
 
       const f = facturaRes.data
+      if (f.estado !== 'pendiente') {
+        setBloqueo(`Esta factura está "${f.estado}" y ya no se puede editar. Use una nota crédito o débito para corregirla.`)
+      }
       setFormData({
         tipo_documento_id: String(f.tipo_documento_id || ''),
         tercero_id: String(f.tercero_id || ''),
@@ -78,6 +81,7 @@ export default function EditarFacturaPage() {
         cantidad: Number(item.cantidad) || 1,
         unidad: item.unidad || 'UNIDAD',
         valor_unitario: Number(item.valor_unitario) || 0,
+        descuento_item: Number(item.descuento_item) || 0,
         porcentaje_iva: Number(item.porcentaje_iva) || 0,
       })))
     } catch (err) {
@@ -103,14 +107,14 @@ export default function EditarFacturaPage() {
       const updated = [...prev]
       updated[index] = {
         ...updated[index],
-        [field]: ['cantidad', 'valor_unitario', 'porcentaje_iva'].includes(field) ? Number(value) || 0 : value,
+        [field]: ['cantidad', 'valor_unitario', 'descuento_item', 'porcentaje_iva'].includes(field) ? Number(value) || 0 : value,
       }
       return updated
     })
   }
 
   const addItem = () => {
-    setItems(prev => [...prev, { descripcion: '', cantidad: 1, unidad: 'UNIDAD', valor_unitario: 0, porcentaje_iva: 19, codigo_item: '' }])
+    setItems(prev => [...prev, { descripcion: '', cantidad: 1, unidad: 'UNIDAD', valor_unitario: 0, descuento_item: 0, porcentaje_iva: 19, codigo_item: '' }])
   }
 
   const removeItem = (index) => {
@@ -118,12 +122,9 @@ export default function EditarFacturaPage() {
     setItems(prev => prev.filter((_, i) => i !== index))
   }
 
-  const calculos = items.reduce((acc, item) => {
-    const subt = (Number(item.cantidad) || 0) * (Number(item.valor_unitario) || 0)
-    const iva = subt * ((Number(item.porcentaje_iva) || 0) / 100)
-    return { subtotal: acc.subtotal + subt, iva: acc.iva + iva }
-  }, { subtotal: 0, iva: 0 })
-  const total = calculos.subtotal + calculos.iva
+  // Vista previa con la misma fórmula que usa la base de datos al guardar
+  const calculos = calcularValoresFactura(items)
+  const total = calculos.total
 
   async function handleSubmit(e) {
     e.preventDefault()
@@ -133,47 +134,14 @@ export default function EditarFacturaPage() {
     try {
       if (!formData.tercero_id) throw new Error('Seleccione un cliente')
       const validItems = items.filter(item => item.descripcion?.trim())
-      if (validItems.length === 0) throw new Error('Agregue al menos un item con descripci&oacute;n')
+      if (validItems.length === 0) throw new Error('Agregue al menos un ítem con descripción')
 
-      // Actualizar la factura
-      const { error: errFact } = await supabase
-        .from('facturas')
-        .update({
-          tercero_id: Number(formData.tercero_id),
-          fecha_emision: formData.fecha_emision,
-          fecha_vencimiento: formData.fecha_vencimiento || null,
-          notas: formData.notas || null,
-          orden_servicio: formData.orden_servicio || null,
-          subtotal: Math.round(calculos.subtotal * 100) / 100,
-          iva: Math.round(calculos.iva * 100) / 100,
-          total: Math.round(total * 100) / 100,
-        })
-        .eq('id', params.id)
-
-      if (errFact) throw errFact
-
-      // Eliminar items existentes y recrearlos
-      await supabase.from('items_factura').delete().eq('factura_id', params.id)
-
-      const itemsToInsert = validItems.map(item => ({
-        factura_id: Number(params.id),
-        codigo_item: item.codigo_item || null,
-        descripcion: item.descripcion,
-        cantidad: Number(item.cantidad) || 1,
-        unidad: item.unidad || 'UNIDAD',
-        valor_unitario: Number(item.valor_unitario) || 0,
-        porcentaje_iva: Number(item.porcentaje_iva) || 0,
-        iva_item: Math.round(
-          (Number(item.cantidad || 1) * Number(item.valor_unitario || 0)) *
-          (Number(item.porcentaje_iva || 0) / 100) * 100
-        ) / 100,
-      }))
-
-      const { error: errItems } = await supabase
-        .from('items_factura')
-        .insert(itemsToInsert)
-
-      if (errItems) throw errItems
+      // Todo en una transacción en el servidor (antes: borrar e insertar ítems desde el navegador)
+      const res = await actualizarFactura(params.id, {
+        ...formData,
+        items: JSON.stringify(validItems),
+      })
+      if (res?.error) throw new Error(res.error)
 
       router.push(`/facturacion/facturas/${params.id}`)
     } catch (err) {
@@ -212,6 +180,12 @@ export default function EditarFacturaPage() {
         <h1 className="text-2xl font-bold text-gray-900">Editar Factura</h1>
         <p className="text-sm text-gray-600 mt-1">Actualiza la informaci&oacute;n de la factura</p>
       </div>
+
+      {bloqueo && (
+        <div className="mb-6 bg-amber-50 border border-amber-200 rounded-lg p-4">
+          <p className="text-amber-800 font-medium">{bloqueo}</p>
+        </div>
+      )}
 
       {error && (
         <div className="mb-6 bg-red-50 border border-red-200 rounded-lg p-4">
@@ -286,6 +260,7 @@ export default function EditarFacturaPage() {
                   <th className="px-3 py-2 text-right text-xs font-semibold uppercase text-gray-600">Cant.</th>
                   <th className="px-3 py-2 text-left text-xs font-semibold uppercase text-gray-600">Und</th>
                   <th className="px-3 py-2 text-right text-xs font-semibold uppercase text-gray-600">Vr. Unitario</th>
+                  <th className="px-3 py-2 text-right text-xs font-semibold uppercase text-gray-600">Descuento</th>
                   <th className="px-3 py-2 text-right text-xs font-semibold uppercase text-gray-600">IVA %</th>
                   <th className="px-3 py-2 text-right text-xs font-semibold uppercase text-gray-600">Subtotal</th>
                   <th className="px-3 py-2"></th>
@@ -293,7 +268,7 @@ export default function EditarFacturaPage() {
               </thead>
               <tbody className="divide-y divide-gray-200 bg-white">
                 {items.map((item, idx) => {
-                  const subt = (Number(item.cantidad) || 0) * (Number(item.valor_unitario) || 0)
+                  const subt = (Number(item.cantidad) || 0) * (Number(item.valor_unitario) || 0) - (Number(item.descuento_item) || 0)
                   return (
                     <tr key={idx} className="hover:bg-gray-50">
                       <td className="px-3 py-2">
@@ -320,6 +295,11 @@ export default function EditarFacturaPage() {
                       <td className="px-3 py-2">
                         <input type="number" min="0" step="100" value={item.valor_unitario}
                           onChange={(e) => handleItemChange(idx, 'valor_unitario', e.target.value)}
+                          className="w-24 px-2 py-1.5 border border-gray-300 rounded text-sm text-right focus:outline-none focus:ring-1 focus:ring-blue-500" />
+                      </td>
+                      <td className="px-3 py-2">
+                        <input type="number" min="0" step="100" value={item.descuento_item}
+                          onChange={(e) => handleItemChange(idx, 'descuento_item', e.target.value)}
                           className="w-24 px-2 py-1.5 border border-gray-300 rounded text-sm text-right focus:outline-none focus:ring-1 focus:ring-blue-500" />
                       </td>
                       <td className="px-3 py-2">
@@ -350,6 +330,12 @@ export default function EditarFacturaPage() {
                   <dt className="text-gray-600">Subtotal:</dt>
                   <dd className="font-medium text-gray-900">{formatCOP(calculos.subtotal)}</dd>
                 </div>
+                {calculos.descuento > 0 && (
+                  <div className="flex justify-between text-sm">
+                    <dt className="text-gray-600">Descuento:</dt>
+                    <dd className="font-medium text-red-600">-{formatCOP(calculos.descuento)}</dd>
+                  </div>
+                )}
                 <div className="flex justify-between text-sm">
                   <dt className="text-gray-600">IVA:</dt>
                   <dd className="font-medium text-gray-900">{formatCOP(calculos.iva)}</dd>
@@ -369,7 +355,7 @@ export default function EditarFacturaPage() {
             className="inline-flex items-center gap-2 px-6 py-2 border border-gray-300 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50">
             <ArrowLeft className="h-4 w-4" /> Cancelar
           </Link>
-          <button type="submit" disabled={loading}
+          <button type="submit" disabled={loading || !!bloqueo}
             className="inline-flex items-center gap-2 px-6 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 disabled:opacity-50">
             {loading ? (
               <><Loader2 className="h-4 w-4 animate-spin" /> Guardando...</>

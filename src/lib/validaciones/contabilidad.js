@@ -17,11 +17,21 @@ export const cuentaSchema = z.object({
 
 export const asientoContableSchema = z.object({
   cuenta_id: requiredId('Cuenta contable'),
-  tercero_id: z.coerce.number().int().positive().optional().nullable(),
-  descripcion: z.string().min(1, 'Descripción del asiento es requerida'),
+  // '' (sin tercero en el formulario) se trata como null, no como 0
+  tercero_id: z.preprocess(
+    (v) => (v === '' || v === undefined ? null : v),
+    z.coerce.number().int().positive().nullable()
+  ),
+  // Opcional: si viene vacía se usa el concepto del comprobante
+  descripcion: z.string().max(500).optional().nullable(),
   naturaleza: z.enum(['debito', 'credito']),
   valor: z.coerce.number().positive('El valor del asiento debe ser mayor a cero'),
 })
+
+export const lineasComprobanteSchema = z
+  .array(asientoContableSchema)
+  .min(2, 'El comprobante debe tener al menos dos líneas')
+  .max(500, 'Demasiadas líneas (máximo 500)')
 
 export const comprobanteSchema = z.object({
   tipo_comprobante_id: requiredId('Tipo de comprobante'),

@@ -8,7 +8,8 @@ import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 import { crearFactura } from '@/actions/facturacion'
 import { useRole } from '@/context/RoleContext'
-import { formatCOP } from '@/lib/utils/facturacion'
+import { formatCOP, calcularValoresFactura } from '@/lib/utils/facturacion'
+import { hoyColombia } from '@/lib/utils/fecha'
 import { ArrowLeft, Save, Loader2, Plus, Trash2 } from 'lucide-react'
 
 export default function NuevaFacturaPage() {
@@ -21,17 +22,17 @@ export default function NuevaFacturaPage() {
   const [terceros, setTerceros] = useState([])
   const [tiposDocumento, setTiposDocumento] = useState([])
 
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState(() => ({
     tipo_documento_id: '',
     tercero_id: '',
-    fecha_emision: new Date().toISOString().split('T')[0],
+    fecha_emision: hoyColombia(),
     fecha_vencimiento: '',
     notas: '',
     orden_servicio: '',
-  })
+  }))
 
   const [items, setItems] = useState([
-    { descripcion: '', cantidad: 1, unidad: 'UNIDAD', valor_unitario: 0, porcentaje_iva: 19, codigo_item: '' },
+    { descripcion: '', cantidad: 1, unidad: 'UNIDAD', valor_unitario: 0, descuento_item: 0, porcentaje_iva: 19, codigo_item: '' },
   ])
 
   useEffect(() => {
@@ -46,7 +47,7 @@ export default function NuevaFacturaPage() {
         supabase.from('terceros').select('id, nombre_completo, nombre_comercial, tipo_documento, numero_documento')
           .eq('activo', true).in('tipo_tercero', ['cliente', 'ambos']).order('nombre_completo'),
         supabase.from('tipo_documentos_factura').select('id, nombre, prefijo, consecutivo_actual')
-          .eq('activo', true).order('nombre'),
+          .eq('activo', true).not('codigo', 'in', '(NC,ND)').order('nombre'),
       ])
       if (tercerosRes.data) setTerceros(tercerosRes.data)
       if (tiposRes.data) setTiposDocumento(tiposRes.data)
@@ -65,13 +66,13 @@ export default function NuevaFacturaPage() {
   const handleItemChange = (index, field, value) => {
     setItems(prev => {
       const updated = [...prev]
-      updated[index] = { ...updated[index], [field]: field === 'cantidad' || field === 'valor_unitario' || field === 'porcentaje_iva' ? Number(value) || 0 : value }
+      updated[index] = { ...updated[index], [field]: ['cantidad', 'valor_unitario', 'descuento_item', 'porcentaje_iva'].includes(field) ? Number(value) || 0 : value }
       return updated
     })
   }
 
   const addItem = () => {
-    setItems(prev => [...prev, { descripcion: '', cantidad: 1, unidad: 'UNIDAD', valor_unitario: 0, porcentaje_iva: 19, codigo_item: '' }])
+    setItems(prev => [...prev, { descripcion: '', cantidad: 1, unidad: 'UNIDAD', valor_unitario: 0, descuento_item: 0, porcentaje_iva: 19, codigo_item: '' }])
   }
 
   const removeItem = (index) => {
@@ -79,13 +80,9 @@ export default function NuevaFacturaPage() {
     setItems(prev => prev.filter((_, i) => i !== index))
   }
 
-  // Auto calculate totals
-  const calculos = items.reduce((acc, item) => {
-    const subt = (Number(item.cantidad) || 0) * (Number(item.valor_unitario) || 0)
-    const iva = subt * ((Number(item.porcentaje_iva) || 0) / 100)
-    return { subtotal: acc.subtotal + subt, iva: acc.iva + iva }
-  }, { subtotal: 0, iva: 0 })
-  const total = calculos.subtotal + calculos.iva
+  // Vista previa con la misma fórmula que usa la base de datos al guardar
+  const calculos = calcularValoresFactura(items)
+  const total = calculos.total
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -204,6 +201,7 @@ export default function NuevaFacturaPage() {
                   <th className="px-3 py-2 text-right text-xs font-semibold uppercase tracking-wider text-gray-600">Cant.</th>
                   <th className="px-3 py-2 text-left text-xs font-semibold uppercase tracking-wider text-gray-600">Und</th>
                   <th className="px-3 py-2 text-right text-xs font-semibold uppercase tracking-wider text-gray-600">Vr. Unitario</th>
+                  <th className="px-3 py-2 text-right text-xs font-semibold uppercase tracking-wider text-gray-600">Descuento</th>
                   <th className="px-3 py-2 text-right text-xs font-semibold uppercase tracking-wider text-gray-600">IVA %</th>
                   <th className="px-3 py-2 text-right text-xs font-semibold uppercase tracking-wider text-gray-600">Subtotal</th>
                   <th className="px-3 py-2"></th>
@@ -211,7 +209,7 @@ export default function NuevaFacturaPage() {
               </thead>
               <tbody className="divide-y divide-gray-200 bg-white">
                 {items.map((item, idx) => {
-                  const subtItem = (Number(item.cantidad) || 0) * (Number(item.valor_unitario) || 0)
+                  const subtItem = (Number(item.cantidad) || 0) * (Number(item.valor_unitario) || 0) - (Number(item.descuento_item) || 0)
                   return (
                     <tr key={idx} className="hover:bg-gray-50">
                       <td className="px-3 py-2">
@@ -236,6 +234,11 @@ export default function NuevaFacturaPage() {
                       <td className="px-3 py-2">
                         <input type="number" min="0" step="100" value={item.valor_unitario}
                           onChange={(e) => handleItemChange(idx, 'valor_unitario', e.target.value)}
+                          className="w-24 px-2 py-1.5 border border-gray-300 rounded text-sm text-right focus:outline-none focus:ring-1 focus:ring-blue-500" />
+                      </td>
+                      <td className="px-3 py-2">
+                        <input type="number" min="0" step="100" value={item.descuento_item}
+                          onChange={(e) => handleItemChange(idx, 'descuento_item', e.target.value)}
                           className="w-24 px-2 py-1.5 border border-gray-300 rounded text-sm text-right focus:outline-none focus:ring-1 focus:ring-blue-500" />
                       </td>
                       <td className="px-3 py-2">
@@ -267,6 +270,12 @@ export default function NuevaFacturaPage() {
                   <dt className="text-gray-600">Subtotal:</dt>
                   <dd className="font-medium text-gray-900">{formatCOP(calculos.subtotal)}</dd>
                 </div>
+                {calculos.descuento > 0 && (
+                  <div className="flex justify-between text-sm">
+                    <dt className="text-gray-600">Descuento:</dt>
+                    <dd className="font-medium text-red-600">-{formatCOP(calculos.descuento)}</dd>
+                  </div>
+                )}
                 <div className="flex justify-between text-sm">
                   <dt className="text-gray-600">IVA:</dt>
                   <dd className="font-medium text-gray-900">{formatCOP(calculos.iva)}</dd>

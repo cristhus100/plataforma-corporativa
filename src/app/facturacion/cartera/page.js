@@ -51,11 +51,20 @@ export default function CarteraPage() {
 
       if (err) throw err
 
-      // Agregar saldo_pendiente calculado
-      const facturasConSaldo = (data || []).map(f => ({
-        ...f,
-        saldo_pendiente: Number(f.total) - (/* pagos registrados - simplified */ 0),
-      }))
+      // Saldo real: total + notas débito − notas crédito − pagos (vista v_saldo_facturas)
+      const ids = (data || []).map(f => f.id)
+      const saldos = new Map()
+      if (ids.length) {
+        const { data: filas, error: errSaldo } = await supabase
+          .from('v_saldo_facturas')
+          .select('factura_id, saldo')
+          .in('factura_id', ids)
+        if (errSaldo) throw errSaldo
+        for (const s of filas || []) saldos.set(s.factura_id, Number(s.saldo))
+      }
+      const facturasConSaldo = (data || [])
+        .map(f => ({ ...f, saldo_pendiente: saldos.get(f.id) ?? Number(f.total) }))
+        .filter(f => f.saldo_pendiente > 0)
 
       const aging = getCarteraAging(facturasConSaldo)
       setAgingData(aging)
@@ -256,7 +265,7 @@ export default function CarteraPage() {
                     <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-600">Factura</th>
                     <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-600">Cliente</th>
                     <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-600">Vencimiento</th>
-                    <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wider text-gray-600">Total</th>
+                    <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wider text-gray-600">Saldo</th>
                     <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-600">Estado</th>
                     <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wider text-gray-600">Antig&uuml;edad</th>
                     <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wider text-gray-600">Acci&oacute;n</th>
@@ -291,7 +300,7 @@ export default function CarteraPage() {
                           <td className="px-4 py-3 text-sm text-gray-500">
                             {f.fecha_vencimiento ? vencimiento.toLocaleDateString('es-CO') : '—'}
                           </td>
-                          <td className="px-4 py-3 text-sm font-medium text-right text-gray-900">{formatCOP(f.total)}</td>
+                          <td className="px-4 py-3 text-sm font-medium text-right text-gray-900">{formatCOP(f.saldo_pendiente)}{Number(f.saldo_pendiente) !== Number(f.total) && <span className="block text-xs font-normal text-gray-400">de {formatCOP(f.total)}</span>}</td>
                           <td className="px-4 py-3">{getEstadoBadge(estadoReal)}</td>
                           <td className="px-4 py-3 text-right">
                             <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ${agingBg} ${agingColor}`}>

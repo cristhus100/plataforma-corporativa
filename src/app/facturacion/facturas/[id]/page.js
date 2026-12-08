@@ -42,6 +42,7 @@ export default function FacturaDetallePage() {
   const [factura, setFactura] = useState(null)
   const [items, setItems] = useState([])
   const [recibos, setRecibos] = useState([])
+  const [saldoServidor, setSaldoServidor] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   const [accion, setAccion] = useState(null) // pago, anular, nota-credito, nota-debito
@@ -76,7 +77,7 @@ export default function FacturaDetallePage() {
       setLoading(true)
       setError(null)
 
-      const [facturaRes, itemsRes, recibosRes, tiposNCRes, tiposNDRes] = await Promise.all([
+      const [facturaRes, itemsRes, recibosRes, tiposNCRes, tiposNDRes, saldoRes] = await Promise.all([
         supabase.from('facturas').select(`
           *,
           terceros!inner(id, nombre_completo, nombre_comercial, tipo_documento, numero_documento, telefono, email, direccion, ciudad),
@@ -84,8 +85,9 @@ export default function FacturaDetallePage() {
         `).eq('id', params.id).single(),
         supabase.from('items_factura').select('*').eq('factura_id', params.id).order('id'),
         supabase.from('recibos_caja').select('*').eq('factura_id', params.id).order('fecha_pago', { ascending: false }),
-        supabase.from('tipo_documentos_factura').select('id, nombre, prefijo').eq('activo', true).eq('tipo', 'nota_credito').order('nombre'),
-        supabase.from('tipo_documentos_factura').select('id, nombre, prefijo').eq('activo', true).eq('tipo', 'nota_debito').order('nombre'),
+        supabase.from('tipo_documentos_factura').select('id, nombre, prefijo').eq('activo', true).eq('codigo', 'NC').order('nombre'),
+        supabase.from('tipo_documentos_factura').select('id, nombre, prefijo').eq('activo', true).eq('codigo', 'ND').order('nombre'),
+        supabase.from('v_saldo_facturas').select('saldo').eq('factura_id', params.id).maybeSingle(),
       ])
 
       if (facturaRes.error) throw facturaRes.error
@@ -94,11 +96,12 @@ export default function FacturaDetallePage() {
       setFactura(facturaRes.data)
       setItems(itemsRes.data || [])
       setRecibos(recibosRes.data || [])
+      setSaldoServidor(saldoRes.data ? Number(saldoRes.data.saldo) : null)
       setTiposDocumentoNC(tiposNCRes.data || [])
       setTiposDocumentoND(tiposNDRes.data || [])
 
-      // Pre-fill pago form
-      const pendiente = Number(facturaRes.data.total) || 0
+      // Pre-fill pago form con el saldo pendiente (no el total: puede haber abonos)
+      const pendiente = saldoRes.data ? Number(saldoRes.data.saldo) : (Number(facturaRes.data.total) || 0)
       setPagoForm(prev => ({ ...prev, valor_pagado: String(pendiente) }))
 
       // Pre-fill nota form
@@ -229,7 +232,8 @@ export default function FacturaDetallePage() {
     )
   }
 
-  const saldoPendiente = Number(factura.total) - (recibos.reduce((s, r) => s + Number(r.valor_aplicado || r.valor_pagado || 0), 0))
+  // Saldo real calculado en la base (incluye notas crédito/débito); respaldo local si no llegó
+  const saldoPendiente = saldoServidor ?? (Number(factura.total) - recibos.reduce((s, r) => s + Number(r.valor_aplicado || r.valor_pagado || 0), 0))
   const esEditable = factura.estado !== 'anulada' && factura.estado !== 'pagada'
 
   return (

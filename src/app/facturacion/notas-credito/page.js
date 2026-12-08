@@ -79,7 +79,7 @@ export default function NotasCreditoPage() {
         supabase.from('facturas').select('id, numero_factura, total, estado, tercero_id')
           .not('estado', 'eq', 'anulada').order('numero_factura'),
         supabase.from('tipo_documentos_factura').select('id, nombre, prefijo')
-          .eq('activo', true).eq('tipo', 'nota_credito').order('nombre'),
+          .eq('activo', true).eq('codigo', 'NC').order('nombre'),
       ])
       if (facturasRes.data) setFacturas(facturasRes.data)
       if (tiposRes.data) setTiposDocumento(tiposRes.data)

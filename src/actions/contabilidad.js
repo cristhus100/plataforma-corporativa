@@ -1,90 +1,43 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
-import { createClient } from '@/lib/supabase/server'
 import { verificarAdmin, formatearError, validate } from './helpers'
-import { comprobanteSchema, cuentaSchema } from '@/lib/validaciones/contabilidad'
+import { errorDeRpc, leerJsonValidado } from '@/lib/servidor/rpc'
+import { comprobanteSchema, cuentaSchema, lineasComprobanteSchema } from '@/lib/validaciones/contabilidad'
 
 /**
- * Crear un comprobante contable con sus asientos
+ * Crear un comprobante contable con sus asientos.
+ *
+ * La función `crear_comprobante` de la base de datos hace todo en una
+ * transacción: valida cuentas (activas, que acepten movimiento, tercero si
+ * lo exigen), exige débitos = créditos y numera por tipo (CD-0001, EG-0001…).
  */
-export async function crearComprobante(formData) {
+export async function crearComprobante(entrada) {
   try {
     const { supabase } = await verificarAdmin()
 
-    const validacion = await validate(comprobanteSchema, formData)
+    // La pantalla envía FormData; también se acepta un objeto plano
+    const objeto = entrada instanceof FormData ? Object.fromEntries(entrada.entries()) : entrada
+
+    const validacion = await validate(comprobanteSchema, objeto)
     if (!validacion.success) throw new Error(validacion.error)
     const datos = validacion.data
 
-    const lineas = JSON.parse(formData.lineas || '[]')
-    if (lineas.length === 0) throw new Error('El comprobante debe tener al menos una línea')
+    const lineas = leerJsonValidado(datos.lineas, lineasComprobanteSchema, 'líneas')
 
-    // Validar suma débitos = créditos
-    const totalDebito = lineas
-      .filter(l => l.naturaleza === 'debito')
-      .reduce((sum, l) => sum + (parseFloat(l.valor) || 0), 0)
-
-    const totalCredito = lineas
-      .filter(l => l.naturaleza === 'credito')
-      .reduce((sum, l) => sum + (parseFloat(l.valor) || 0), 0)
-
-    if (Math.abs(totalDebito - totalCredito) > 0.01) {
-      throw new Error(`Los débitos (${totalDebito}) no cuadran con los créditos (${totalCredito})`)
-    }
-
-    // Obtener tipo de comprobante y su consecutivo
-    const { data: tipoComp, error: errTipo } = await supabase
-      .from('tipo_comprobantes')
-      .select('*')
-      .eq('id', formData.tipo_comprobante_id)
-      .single()
-
-    if (errTipo || !tipoComp) throw new Error('Tipo de comprobante no encontrado')
-
-    // Generar número de comprobante
-    const { count } = await supabase
-      .from('comprobantes')
-      .select('*', { count: 'exact', head: true })
-
-    const consecutivo = (count || 0) + 1
-    const numeroComprobante = `${tipoComp.prefijo}-${String(consecutivo).padStart(4, '0')}`
-
-    // Insertar comprobante
-    const { data: comprobante, error: errComp } = await supabase
-      .from('comprobantes')
-      .insert([{
+    const { data, error } = await supabase.rpc('crear_comprobante', {
+      p: {
         tipo_comprobante_id: Number(datos.tipo_comprobante_id),
-        numero_comprobante: numeroComprobante,
-        fecha: datos.fecha || new Date().toISOString(),
+        fecha: datos.fecha || null,
         concepto: datos.concepto,
         origen: datos.origen || 'manual',
-        total_debito: totalDebito,
-        total_credito: totalCredito,
-        creado_por: (await supabase.auth.getUser()).data.user?.id,
-      }])
-      .select()
-      .single()
-
-    if (errComp) throw errComp
-
-    // Insertar asientos
-    const asientos = lineas.map(linea => ({
-      comprobante_id: comprobante.id,
-      cuenta_id: Number(linea.cuenta_id),
-      tercero_id: linea.tercero_id ? Number(linea.tercero_id) : null,
-      descripcion: linea.descripcion || datos.concepto,
-      naturaleza: linea.naturaleza,
-      valor: parseFloat(linea.valor) || 0,
-    }))
-
-    const { error: errAsientos } = await supabase
-      .from('asientos_contables')
-      .insert(asientos)
-
-    if (errAsientos) throw errAsientos
+      },
+      p_lineas: lineas,
+    })
+    if (error) throw errorDeRpc(error, 'crearComprobante')
 
     revalidatePath('/contabilidad/comprobantes')
-    return { success: true, id: comprobante.id, numero: numeroComprobante }
+    return { success: true, id: data.id, numero: data.numero }
   } catch (err) {
     return formatearError(err)
   }

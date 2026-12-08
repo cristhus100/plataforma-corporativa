@@ -24,26 +24,32 @@ export function calcularValoresFactura(items, opciones = {}) {
     aplicar_retencion_ica = false,
   } = opciones;
 
-  const iva_tarifa = iva_porcentaje / 100;
+  const redondear = (v) => Math.round(v * 100) / 100;
 
   let subtotal = 0;
   let descuento = 0;
   let base_iva = 0;
   let iva = 0;
 
+  // Misma fórmula que la función crear_factura de la base de datos
+  // (src/lib/sql/11_facturacion_transaccional.sql): IVA por ítem sobre
+  // (bruto − descuento), redondeado a 2 decimales.
   items.forEach(item => {
     const cantidad = Number(item.cantidad) || 1;
     const valorUnitario = Number(item.valor_unitario) || 0;
     const descuentoItem = Number(item.descuento_item) || 0;
-    const porcentajeIva = Number(item.porcentaje_iva) || iva_tarifa;
+    // 0 % es un valor válido (exento): solo se usa la tarifa por defecto si no viene
+    const porcentajeIva = item.porcentaje_iva === undefined || item.porcentaje_iva === null || item.porcentaje_iva === ''
+      ? iva_porcentaje
+      : Number(item.porcentaje_iva) || 0;
 
-    const bruto = cantidad * valorUnitario;
+    const bruto = redondear(cantidad * valorUnitario);
     subtotal += bruto;
     descuento += descuentoItem;
 
     const baseConIva = bruto - descuentoItem;
-    base_iva += baseConIva;
-    iva += baseConIva * (porcentajeIva / 100);
+    if (porcentajeIva > 0) base_iva += baseConIva;
+    iva += redondear(baseConIva * (porcentajeIva / 100));
   });
 
   // Retenciones

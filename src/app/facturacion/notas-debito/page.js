@@ -78,7 +78,7 @@ export default function NotasDebitoPage() {
         supabase.from('facturas').select('id, numero_factura, total, estado, tercero_id')
           .not('estado', 'eq', 'anulada').order('numero_factura'),
         supabase.from('tipo_documentos_factura').select('id, nombre, prefijo')
-          .eq('activo', true).eq('tipo', 'nota_debito').order('nombre'),
+          .eq('activo', true).eq('codigo', 'ND').order('nombre'),
       ])
       if (facturasRes.data) setFacturas(facturasRes.data)
       if (tiposRes.data) setTiposDocumento(tiposRes.data)

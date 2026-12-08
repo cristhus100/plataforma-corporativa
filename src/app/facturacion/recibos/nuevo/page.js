@@ -69,15 +69,19 @@ export default function NuevoReciboPage() {
     }
   }
 
-  function seleccionarFactura(factura) {
-    setSelectedFactura(factura)
+  async function seleccionarFactura(factura) {
+    setFacturasEncontradas([])
+    setSearchTerm(factura.numero_factura)
+    // Saldo real (total + ND − NC − abonos previos) para no proponer más de lo que se debe
+    const { data: filaSaldo } = await supabase
+      .from('v_saldo_facturas').select('saldo').eq('factura_id', factura.id).maybeSingle()
+    const saldo = filaSaldo ? Number(filaSaldo.saldo) : Number(factura.total)
+    setSelectedFactura({ ...factura, saldo })
     setFormData(prev => ({
       ...prev,
       factura_id: String(factura.id),
-      valor_pagado: String(factura.total),
+      valor_pagado: String(saldo),
     }))
-    setFacturasEncontradas([])
-    setSearchTerm(factura.numero_factura)
   }
 
   function limpiarSeleccion() {
@@ -211,7 +215,7 @@ export default function NuevoReciboPage() {
               <div>
                 <p className="text-sm font-semibold text-blue-900">{selectedFactura.numero_factura}</p>
                 <p className="text-sm text-blue-700">{selectedFactura.terceros?.nombre_comercial || selectedFactura.terceros?.nombre_completo}</p>
-                <p className="text-sm text-blue-600 mt-1 font-medium">Total: {formatCOP(selectedFactura.total)}</p>
+                <p className="text-sm text-blue-600 mt-1 font-medium">Total: {formatCOP(selectedFactura.total)} &middot; Saldo pendiente: {formatCOP(selectedFactura.saldo ?? selectedFactura.total)}</p>
               </div>
               <button onClick={limpiarSeleccion}
                 className="px-3 py-1 border border-blue-300 text-blue-700 rounded text-xs font-medium hover:bg-blue-100">

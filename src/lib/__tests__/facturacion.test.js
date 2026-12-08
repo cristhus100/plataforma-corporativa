@@ -105,7 +105,27 @@ describe('calcularValoresFactura()', () => {
     expect(resultado.subtotal).toBe(1000000)
     expect(resultado.retencion_fuente).toBe(1000000 * 0.04)
     expect(resultado.retencion_ica).toBe(1000000 * 0.004)
-    expect(resultado.total).toBeLessThan(resultado.subtotal)
+    // 1.000.000 + IVA 19 % (190.000) − retefuente 40.000 − ICA 4.000
+    expect(resultado.iva).toBe(190000)
+    expect(resultado.total).toBe(1146000)
+  })
+
+  it('coincide con la base de datos: descuento resta antes del IVA y 0 % es exento', () => {
+    // Mismo caso probado contra crear_factura() en Supabase: total 264.200
+    const items = [
+      { cantidad: 2, valor_unitario: 100000, descuento_item: 20000, porcentaje_iva: 19 },
+      { cantidad: 1, valor_unitario: 50000, porcentaje_iva: 0 },
+    ]
+    const r = calcularValoresFactura(items)
+    expect(r.subtotal).toBe(250000)
+    expect(r.descuento).toBe(20000)
+    expect(r.base_iva).toBe(180000)
+    expect(r.iva).toBe(34200)
+    expect(r.total).toBe(264200)
+  })
+
+  it('un ítem con IVA 0 % no genera IVA', () => {
+    expect(calcularValoresFactura([{ cantidad: 1, valor_unitario: 1000, porcentaje_iva: 0 }]).iva).toBe(0)
   })
 
   it('aplica descuento a items', () => {
