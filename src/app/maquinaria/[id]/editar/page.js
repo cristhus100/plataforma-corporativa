@@ -25,8 +25,6 @@ export default function EditarMaquinariaPage() {
     }
   }, [roleLoading, isAdmin, router]);
 
-  if (roleLoading) return <div className="p-8 text-center text-gray-500">Verificando permisos...</div>;
-  if (!isAdmin) return null;
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState(null)
   const [tiposMaquinaria, setTiposMaquinaria] = useState([])
@@ -174,6 +172,10 @@ export default function EditarMaquinariaPage() {
       </div>
     )
   }
+
+  // Guardia de permisos DESPUÉS de todos los hooks (regla de hooks de React)
+  if (roleLoading) return <div className="p-8 text-center text-gray-500">Verificando permisos...</div>;
+  if (!isAdmin) return null;
 
   return (
     <div className="max-w-5xl mx-auto">

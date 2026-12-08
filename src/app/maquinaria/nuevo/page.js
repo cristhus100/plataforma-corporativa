@@ -27,8 +27,6 @@ export default function NuevaMaquinariaPage() {
     }
   }, [roleLoading, isAdmin, router]);
 
-  if (roleLoading) return <div className="p-8 text-center text-gray-500">Verificando permisos...</div>;
-  if (!isAdmin) return null;
   const [fotoFile, setFotoFile] = useState(null)
   const [fotoPreview, setFotoPreview] = useState(null)
 
@@ -177,6 +175,10 @@ export default function NuevaMaquinariaPage() {
       setLoading(false)
     }
   }
+
+  // Guardia de permisos DESPUÉS de todos los hooks (regla de hooks de React)
+  if (roleLoading) return <div className="p-8 text-center text-gray-500">Verificando permisos...</div>;
+  if (!isAdmin) return null;
 
   return (
     <div className="max-w-5xl mx-auto">

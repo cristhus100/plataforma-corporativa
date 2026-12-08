@@ -34,9 +34,6 @@ export default function EditarVehiculoPage() {
     }
   }, [roleLoading, isAdmin, router]);
 
-  if (roleLoading) return <div className="p-8 text-center text-gray-500">Verificando permisos...</div>;
-  if (!isAdmin) return null;
-
   useEffect(() => {
     if (params.id) cargarVehiculo();
   }, [params.id]);
@@ -119,6 +116,10 @@ export default function EditarVehiculoPage() {
       </div>
     );
   }
+
+  // Guardia de permisos DESPUÉS de todos los hooks (regla de hooks de React)
+  if (roleLoading) return <div className="p-8 text-center text-gray-500">Verificando permisos...</div>;
+  if (!isAdmin) return null;
 
   return (
     <div className="max-w-3xl mx-auto space-y-6">

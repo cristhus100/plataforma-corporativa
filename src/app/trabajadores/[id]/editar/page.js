@@ -25,9 +25,6 @@ export default function EditarTrabajadorPage() {
     }
   }, [roleLoading, isAdmin, router]);
 
-  if (roleLoading) return <div className="p-8 text-center text-gray-500">Verificando permisos...</div>;
-  if (!isAdmin) return null;
-
   const [cargando, setCargando] = useState(true);
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState(null);
@@ -352,6 +349,10 @@ export default function EditarTrabajadorPage() {
 
   const inputClass = "w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-gray-900 text-sm";
   const selectClass = "w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-gray-900 text-sm bg-white";
+
+  // Guardia de permisos DESPUÉS de todos los hooks (regla de hooks de React)
+  if (roleLoading) return <div className="p-8 text-center text-gray-500">Verificando permisos...</div>;
+  if (!isAdmin) return null;
 
   return (
     <div className="max-w-5xl mx-auto">
