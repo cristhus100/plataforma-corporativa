@@ -81,10 +81,6 @@ export default function DetallePeriodoPage() {
   // Formulario de pago
   const [pagoForm, setPagoForm] = useState({});
 
-  useEffect(() => {
-    if (periodoId) cargarDatos();
-  }, [periodoId]);
-
   const cargarDatos = async () => {
     try {
       setLoading(true);
@@ -118,6 +114,10 @@ export default function DetallePeriodoPage() {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    if (periodoId) cargarDatos();
+  }, [periodoId]);
 
   const handleGenerar = async () => {
     setGenerando(true);

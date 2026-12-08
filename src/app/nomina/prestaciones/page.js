@@ -66,8 +66,6 @@ export default function PrestacionesPage() {
     fecha_pago: '', observaciones: '',
   });
 
-  useEffect(() => { cargarDatos(); }, []);
-
   const cargarDatos = async () => {
     try {
       setLoading(true);
@@ -84,6 +82,8 @@ export default function PrestacionesPage() {
       setLoading(false);
     }
   };
+
+  useEffect(() => { cargarDatos(); }, []);
 
   const handleFormChange = (e) => {
     const { name, value } = e.target;

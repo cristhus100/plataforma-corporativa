@@ -272,7 +272,7 @@ export default function BalancePruebaPage() {
         <div className="rounded-lg border border-dashed border-gray-300 bg-white p-16 text-center">
           <Calculator className="mx-auto h-16 w-16 text-gray-300" />
           <p className="mt-4 text-sm text-gray-500">
-            Seleccione una fecha de corte y haga clic en "Generar Balance de Prueba" para ver los resultados.
+            Seleccione una fecha de corte y haga clic en &ldquo;Generar Balance de Prueba&rdquo; para ver los resultados.
           </p>
         </div>
       )}

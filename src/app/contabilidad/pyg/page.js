@@ -338,7 +338,7 @@ export default function PyGPage() {
         <div className="rounded-lg border border-dashed border-gray-300 bg-white p-16 text-center">
           <LineChart className="mx-auto h-16 w-16 text-gray-300" />
           <p className="mt-4 text-sm text-gray-500">
-            Seleccione un período y haga clic en "Generar PyG" para ver el estado de resultados.
+            Seleccione un período y haga clic en &ldquo;Generar PyG&rdquo; para ver el estado de resultados.
           </p>
         </div>
       )}

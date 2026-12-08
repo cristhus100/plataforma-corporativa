@@ -18,13 +18,6 @@ export default function TabOperador({ maquinaria, onUpdate, isAdmin = false }) {
 
   const operadorActual = maquinaria.operador_id;
 
-  useEffect(() => {
-    if (operadorActual) {
-      cargarOperador();
-    }
-    setLoading(false);
-  }, [operadorActual]);
-
   const cargarOperador = async () => {
     try {
       const { data, error } = await supabase
@@ -38,6 +31,13 @@ export default function TabOperador({ maquinaria, onUpdate, isAdmin = false }) {
       // ignore
     }
   };
+
+  useEffect(() => {
+    if (operadorActual) {
+      cargarOperador();
+    }
+    setLoading(false);
+  }, [operadorActual]);
 
   const buscarTrabajadores = async (termino) => {
     try {

@@ -9,6 +9,7 @@ import { createClient } from '@/lib/supabase/client'
 import { useRole } from '@/context/RoleContext'
 import { crearOrdenMantenimiento } from '@/actions'
 import { useToast } from '@/context/ToastContext'
+import { hoyColombia, sumarDias } from '@/lib/utils/fecha'
 
 export default function NuevaOrdenPage() {
   const supabase = createClient()
@@ -38,7 +39,8 @@ export default function NuevaOrdenPage() {
     observaciones: false,
   });
 
-  const [form, setForm] = useState({
+  // Inicializador perezoso: la fecha por defecto (hoy + 7, hora Colombia) se calcula una sola vez
+  const [form, setForm] = useState(() => ({
     titulo: '',
     descripcion: '',
     tipo: 'preventivo',
@@ -47,18 +49,14 @@ export default function NuevaOrdenPage() {
     vehiculo_id: '',
     frente_trabajo_id: '',
     responsable_id: '',
-    fecha_programada: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+    fecha_programada: sumarDias(hoyColombia(), 7),
     fecha_inicio: '',
     fecha_fin: '',
     horometro_actual: '',
     costo_estimado: '',
     costo_real: '',
     observaciones: '',
-  });
-
-  useEffect(() => {
-    cargarCatalogos();
-  }, []);
+  }));
 
   // Cuando cambia maquinaria, auto-asignar horómetro actual desde la máquina
   useEffect(() => {
@@ -100,6 +98,10 @@ export default function NuevaOrdenPage() {
     if (!frentesRes.error) setFrentes(frentesRes.data || []);
     if (!trabRes.error) setTrabajadores(trabRes.data || []);
   };
+
+  useEffect(() => {
+    cargarCatalogos();
+  }, []);
 
   const toggleSection = (section) => {
     setOpenSections(prev => ({ ...prev, [section]: !prev[section] }));

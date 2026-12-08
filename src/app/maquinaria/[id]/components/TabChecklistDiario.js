@@ -7,6 +7,7 @@ import { useToast } from '@/context/ToastContext';
 import { CHECKLIST_ITEMS, ESTADOS_CHECKLIST } from '@/lib/utils/checklist';
 import QRCode from 'qrcode';
 import { urlQrCabina, esOrigenLocal } from '@/lib/utils/qr';
+import { hoyColombia, diasEntre } from '@/lib/utils/fecha';
 import {
   ClipboardCheck,
   AlertTriangle,
@@ -29,6 +30,8 @@ export default function TabChecklistDiario({ maquinariaId, maquinaria, onUpdate,
   const canvasRef = useRef(null);
   const [copiado, setCopiado] = useState(false);
   const [historial, setHistorial] = useState([]);
+  // Fecha de referencia (hora Colombia) fijada al abrir la pestaña
+  const [hoy] = useState(hoyColombia);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [showForm, setShowForm] = useState(false);
@@ -108,8 +111,7 @@ export default function TabChecklistDiario({ maquinariaId, maquinaria, onUpdate,
     }
   };
 
-  // Check if already done today
-  const hoy = new Date().toISOString().split('T')[0];
+  // ¿Ya se hizo el checklist hoy? (`hoy` = fecha Colombia, no UTC)
   const hechoHoy = historial.some(h => {
     const fecha = h.fecha?.split('T')[0];
     return fecha === hoy;
@@ -169,8 +171,7 @@ export default function TabChecklistDiario({ maquinariaId, maquinaria, onUpdate,
 
   const getEstadoGlobal = () => {
     if (historial.length === 0) return { label: 'Sin registros', badge: 'bg-gray-100 text-gray-600 border-gray-200', icon: Clock };
-    const ultimo = new Date(historial[0].fecha);
-    const diffDias = Math.floor((Date.now() - ultimo.getTime()) / 86400000);
+    const diffDias = diasEntre(String(historial[0].fecha).slice(0, 10), hoy);
     if (diffDias <= 1) return { label: 'Al día', badge: 'bg-green-100 text-green-700 border-green-200', icon: CheckCircle2 };
     if (diffDias <= 3) return { label: `Hace ${diffDias} días`, badge: 'bg-yellow-100 text-yellow-700 border-yellow-200', icon: Clock };
     return { label: `Hace ${diffDias} días`, badge: 'bg-red-100 text-red-700 border-red-200', icon: AlertTriangle };
@@ -388,7 +389,7 @@ export default function TabChecklistDiario({ maquinariaId, maquinaria, onUpdate,
           <div className="text-center py-8">
             <ClipboardCheck className="w-10 h-10 text-gray-300 mx-auto mb-2" />
             <p className="text-gray-500 text-sm">No hay checklists registrados</p>
-            <p className="text-xs text-gray-400 mt-1">Completa el primer checklist usando el botón "Realizar Checklist"</p>
+            <p className="text-xs text-gray-400 mt-1">Completa el primer checklist usando el botón &quot;Realizar Checklist&quot;</p>
           </div>
         ) : (
           <div className="space-y-2">

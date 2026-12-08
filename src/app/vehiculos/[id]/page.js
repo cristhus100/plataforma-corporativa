@@ -183,14 +183,14 @@ export default function VehiculoDetallePage() {
   );
 }
 
-function TabGeneral({ vehiculo }) {
-  const Row = ({ label, value }) => (
-    <div className="py-3 border-b border-gray-100 last:border-0">
-      <dt className="text-sm text-gray-500 mb-1">{label}</dt>
-      <dd className="text-sm font-medium text-gray-900">{value || 'N/A'}</dd>
-    </div>
-  );
 
+const Row = ({ label, value }) => (
+  <div className="py-3 border-b border-gray-100 last:border-0">
+    <dt className="text-sm text-gray-500 mb-1">{label}</dt>
+    <dd className="text-sm font-medium text-gray-900">{value || 'N/A'}</dd>
+  </div>
+);
+function TabGeneral({ vehiculo }) {
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
       <div>

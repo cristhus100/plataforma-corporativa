@@ -59,12 +59,6 @@ export default function EditarMaquinariaPage() {
     observaciones: false,
   })
 
-  useEffect(() => {
-    if (params.id) {
-      cargarDatos()
-    }
-  }, [params.id])
-
   async function cargarDatos() {
     try {
       setCargando(true)
@@ -117,6 +111,12 @@ export default function EditarMaquinariaPage() {
       setCargando(false)
     }
   }
+
+  useEffect(() => {
+    if (params.id) {
+      cargarDatos()
+    }
+  }, [params.id])
 
   const toggleSection = (section) => {
     setOpenSections((prev) => ({ ...prev, [section]: !prev[section] }))

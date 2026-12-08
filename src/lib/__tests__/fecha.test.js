@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { hoyColombia, diasEntre, validarFechaTurno } from '@/lib/utils/fecha'
+import { hoyColombia, diasEntre, validarFechaTurno, sumarDias } from '@/lib/utils/fecha'
 
 describe('hoyColombia()', () => {
   it('a las 8 p. m. de Colombia sigue siendo el mismo día (en UTC ya es mañana)', () => {
@@ -40,5 +40,16 @@ describe('validarFechaTurno()', () => {
     expect(validarFechaTurno('07/12/2026', 7, ahora)).toBe('Fecha inválida')
     expect(validarFechaTurno(undefined, 7, ahora)).toBe('Fecha inválida')
     expect(validarFechaTurno('2026-13-45', 7, ahora)).toBe('Fecha inválida')
+  })
+})
+
+describe('sumarDias()', () => {
+  it('suma días cruzando fin de mes y de año', () => {
+    expect(sumarDias('2026-12-28', 7)).toBe('2027-01-04')
+    expect(sumarDias('2028-02-27', 2)).toBe('2028-02-29')
+  })
+
+  it('resta con valores negativos', () => {
+    expect(sumarDias('2026-03-01', -1)).toBe('2026-02-28')
   })
 })

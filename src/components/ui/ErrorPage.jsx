@@ -1,7 +1,9 @@
 'use client'
 
 import { useEffect } from 'react'
+import Link from 'next/link'
 
+/** Pantalla común de error para todos los error.js de la app. */
 export default function ErrorPage({ error, reset }) {
   useEffect(() => {
     console.error('Error en la aplicación:', error)
@@ -19,7 +21,7 @@ export default function ErrorPage({ error, reset }) {
         </div>
         <h1 className="text-2xl font-bold text-gray-900 mb-2">Algo salió mal</h1>
         <p className="text-gray-600 mb-6">
-          Ocurrió un error inesperado. Nuestro equipo ha sido notificado.
+          Ocurrió un error inesperado. Si vuelve a pasar, avisa al administrador.
         </p>
         <div className="flex items-center justify-center gap-3">
           <button
@@ -28,12 +30,12 @@ export default function ErrorPage({ error, reset }) {
           >
             Intentar de nuevo
           </button>
-          <a
+          <Link
             href="/"
             className="px-6 py-2.5 border border-gray-300 text-gray-700 rounded-lg text-sm font-medium hover:bg-gray-50 transition"
           >
             Volver al inicio
-          </a>
+          </Link>
         </div>
         {process.env.NODE_ENV === 'development' && (
           <details className="mt-6 text-left">

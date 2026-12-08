@@ -47,12 +47,6 @@ export default function MaquinariaDetallePage() {
   const [eliminando, setEliminando] = useState(false);
   const [errorEliminar, setErrorEliminar] = useState(null);
 
-  useEffect(() => {
-    if (params.id) {
-      cargarMaquinaria();
-    }
-  }, [params.id]);
-
   const cargarMaquinaria = async () => {
     try {
       setLoading(true);
@@ -81,6 +75,12 @@ export default function MaquinariaDetallePage() {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    if (params.id) {
+      cargarMaquinaria();
+    }
+  }, [params.id]);
 
   const handleEliminar = async () => {
     setEliminando(true);
@@ -284,17 +284,17 @@ export default function MaquinariaDetallePage() {
   );
 }
 
+
+const InfoRow = ({ label, value }) => (
+  <div className="py-3 border-b border-gray-100 last:border-0">
+    <dt className="text-sm text-gray-500 mb-1">{label}</dt>
+    <dd className="text-sm font-medium text-gray-900">{value || 'N/A'}</dd>
+  </div>
+);
 // ============================================
 // TAB: INFORMACIÓN GENERAL
 // ============================================
 function TabGeneral({ maquinaria, tipo }) {
-  const InfoRow = ({ label, value }) => (
-    <div className="py-3 border-b border-gray-100 last:border-0">
-      <dt className="text-sm text-gray-500 mb-1">{label}</dt>
-      <dd className="text-sm font-medium text-gray-900">{value || 'N/A'}</dd>
-    </div>
-  );
-
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
       <div>

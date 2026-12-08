@@ -43,13 +43,6 @@ export default function EditarFacturaPage() {
     }
   }, [roleLoading, isAdmin, router])
 
-  useEffect(() => {
-    if (params.id) cargarDatos()
-  }, [params.id])
-
-  if (roleLoading) return <div className="p-8 text-center text-gray-500">Verificando permisos...</div>
-  if (!isAdmin) return null
-
   async function cargarDatos() {
     try {
       setCargando(true)
@@ -95,6 +88,10 @@ export default function EditarFacturaPage() {
       setCargando(false)
     }
   }
+
+  useEffect(() => {
+    if (params.id) cargarDatos()
+  }, [params.id])
 
   const handleChange = (e) => {
     const { name, value } = e.target
@@ -195,6 +192,10 @@ export default function EditarFacturaPage() {
       </div>
     )
   }
+
+  // Guardia de permisos DESPUÉS de todos los hooks (regla de hooks de React)
+  if (roleLoading) return <div className="p-8 text-center text-gray-500">Verificando permisos...</div>
+  if (!isAdmin) return null
 
   return (
     <div className="max-w-6xl mx-auto">

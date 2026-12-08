@@ -16,10 +16,6 @@ export default function TabFotos({ maquinariaId, isAdmin = false }) {
   const [showUpload, setShowUpload] = useState(false);
   const [fotoAmpliada, setFotoAmpliada] = useState(null);
 
-  useEffect(() => {
-    if (maquinariaId) cargarFotos();
-  }, [maquinariaId]);
-
   const getPublicUrl = useCallback((ruta) => {
     if (!ruta) return null;
     const { data } = supabase.storage.from('fotos-maquinaria').getPublicUrl(ruta);
@@ -45,6 +41,10 @@ export default function TabFotos({ maquinariaId, isAdmin = false }) {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    if (maquinariaId) cargarFotos();
+  }, [maquinariaId]);
 
   const handleUpload = async () => {
     if (!selectedFile) return;

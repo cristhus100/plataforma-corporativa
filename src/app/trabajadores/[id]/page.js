@@ -37,12 +37,6 @@ export default function DetalleTrabajadorPage() {
   const [errorEliminar, setErrorEliminar] = useState(null);
   const [confirmacionTexto, setConfirmacionTexto] = useState('');
 
-  useEffect(() => {
-    if (trabajadorId) {
-      cargarTrabajador();
-    }
-  }, [trabajadorId]);
-
   const cargarTrabajador = async () => {
     try {
       setLoading(true);
@@ -70,6 +64,12 @@ export default function DetalleTrabajadorPage() {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    if (trabajadorId) {
+      cargarTrabajador();
+    }
+  }, [trabajadorId]);
 
   const handleEliminar = async () => {
     setEliminando(true);
@@ -383,17 +383,17 @@ export default function DetalleTrabajadorPage() {
   );
 }
 
+
+const InfoRow = ({ label, value }) => (
+  <div className="py-3 border-b border-gray-100 last:border-0">
+    <dt className="text-sm text-gray-500 mb-1">{label}</dt>
+    <dd className="text-sm font-medium text-gray-900">{value || 'N/A'}</dd>
+  </div>
+);
 // =====================================
 // TAB: Información Personal
 // =====================================
 function TabInformacion({ trabajador, edad, formatearFecha, nombreCompleto }) {
-  const InfoRow = ({ label, value }) => (
-    <div className="py-3 border-b border-gray-100 last:border-0">
-      <dt className="text-sm text-gray-500 mb-1">{label}</dt>
-      <dd className="text-sm font-medium text-gray-900">{value || 'N/A'}</dd>
-    </div>
-  );
-
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
       <div>
@@ -440,13 +440,6 @@ function TabInformacion({ trabajador, edad, formatearFecha, nombreCompleto }) {
 // TAB: Información Laboral
 // =====================================
 function TabLaboral({ trabajador, antiguedad, formatearFecha, formatearMoneda, cargoNombre, deptoNombre, mostrarSalario }) {
-  const InfoRow = ({ label, value }) => (
-    <div className="py-3 border-b border-gray-100 last:border-0">
-      <dt className="text-sm text-gray-500 mb-1">{label}</dt>
-      <dd className="text-sm font-medium text-gray-900">{value || 'N/A'}</dd>
-    </div>
-  );
-
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
       <div>
@@ -506,10 +499,6 @@ function TabHistorial({ trabajadorId }) {
   const [historial, setHistorial] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    cargarHistorial();
-  }, [trabajadorId]);
-
   const cargarHistorial = async () => {
     try {
       setLoading(true);
@@ -528,6 +517,10 @@ function TabHistorial({ trabajadorId }) {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    cargarHistorial();
+  }, [trabajadorId]);
 
   if (loading) {
     return <p className="text-gray-500">Cargando historial...</p>;

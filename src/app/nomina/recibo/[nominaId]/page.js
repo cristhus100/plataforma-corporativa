@@ -21,10 +21,6 @@ export default function ReciboPage() {
   const [nomina, setNomina] = useState(null);
   const [detalles, setDetalles] = useState([]);
 
-  useEffect(() => {
-    if (nominaId) cargarDatos();
-  }, [nominaId]);
-
   const cargarDatos = async () => {
     try {
       setLoading(true);
@@ -59,6 +55,10 @@ export default function ReciboPage() {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    if (nominaId) cargarDatos();
+  }, [nominaId]);
 
   const calcularTotales = () => {
     const devengos = detalles.filter(d => d.tipo_registro === 'devengo');

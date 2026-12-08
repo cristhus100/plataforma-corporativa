@@ -34,10 +34,6 @@ export default function EditarVehiculoPage() {
     }
   }, [roleLoading, isAdmin, router]);
 
-  useEffect(() => {
-    if (params.id) cargarVehiculo();
-  }, [params.id]);
-
   async function cargarVehiculo() {
     try {
       setCargando(true);
@@ -65,6 +61,10 @@ export default function EditarVehiculoPage() {
       setCargando(false);
     }
   }
+
+  useEffect(() => {
+    if (params.id) cargarVehiculo();
+  }, [params.id]);
 
   const handleChange = e => {
     const { name, value } = e.target;

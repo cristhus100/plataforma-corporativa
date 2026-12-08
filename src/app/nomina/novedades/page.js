@@ -58,8 +58,6 @@ export default function NovedadesPage() {
   const [creando, setCreando] = useState(false);
   const [errorCrear, setErrorCrear] = useState(null);
 
-  useEffect(() => { cargarDatosIniciales(); }, []);
-
   const cargarDatosIniciales = async () => {
     try {
       setLoading(true);
@@ -90,6 +88,8 @@ export default function NovedadesPage() {
       setLoading(false);
     }
   };
+
+  useEffect(() => { cargarDatosIniciales(); }, []);
 
   const handleNuevoChange = (e) => {
     const { name, value } = e.target;

@@ -90,8 +90,6 @@ export default function NominaPage() {
   const [periodos, setPeriodos] = useState([]);
   const [ultimasNominas, setUltimasNominas] = useState([]);
 
-  useEffect(() => { cargarDatos(); }, []);
-
   const cargarDatos = async () => {
     try {
       setLoading(true);
@@ -154,6 +152,8 @@ export default function NominaPage() {
       setLoading(false);
     }
   };
+
+  useEffect(() => { cargarDatos(); }, []);
 
   async function exportarExcelFn() {
     const formatters = {

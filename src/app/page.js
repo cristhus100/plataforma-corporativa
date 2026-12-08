@@ -47,6 +47,8 @@ export default function Dashboard() {
   const supabase = createClient()
   const { addToast } = useToast()
   const [loading, setLoading] = useState(true)
+  // Momento de referencia para los 'hace X min' de la actividad reciente
+  const [ahora] = useState(() => Date.now())
   const fetchedRef = useRef(false)
   const [dashboardData, setDashboardData] = useState({
     stats: { trabajadores: 0, maquinaria: 0, vehiculos: 0, ubicacion: 0, facturacion: 0, cuentas: 0, nominaPendientes: 0, carteraVencida: 0 },
@@ -58,31 +60,6 @@ export default function Dashboard() {
     proximasOrdenes: [],
     cumplimientoFrentes: [],
   })
-
-  useEffect(() => {
-    if (!fetchedRef.current) {
-      fetchedRef.current = true
-      fetchDashboardData()
-    }
-  }, [])
-
-  async function fetchDashboardData() {
-    try {
-      // FASE 1: Datos rápidos esenciales — stats + gráficos
-      await fetchFaseRapida()
-
-      // FASE 2: Datos pesados — auditoría (se ejecuta en segundo plano)
-      fetchFaseAuditoria()
-
-      // FASE 3: Financieros (se ejecuta en segundo plano)
-      fetchFaseFinanciera()
-    } catch (error) {
-      console.error('Error cargando dashboard:', error)
-      addToast('Error al cargar el dashboard', { type: 'error' })
-    } finally {
-      setLoading(false)
-    }
-  }
 
   // ─── FASE 1: Rápida ────────────────────────────────────────────────
   // Stats básicos, estado de maquinaria, empleados por depto,
@@ -293,6 +270,31 @@ export default function Dashboard() {
       console.error('Error en financieros del dashboard:', err)
     }
   }
+
+  async function fetchDashboardData() {
+    try {
+      // FASE 1: Datos rápidos esenciales — stats + gráficos
+      await fetchFaseRapida()
+
+      // FASE 2: Datos pesados — auditoría (se ejecuta en segundo plano)
+      fetchFaseAuditoria()
+
+      // FASE 3: Financieros (se ejecuta en segundo plano)
+      fetchFaseFinanciera()
+    } catch (error) {
+      console.error('Error cargando dashboard:', error)
+      addToast('Error al cargar el dashboard', { type: 'error' })
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    if (!fetchedRef.current) {
+      fetchedRef.current = true
+      fetchDashboardData()
+    }
+  }, [])
 
   const totalMaquinaria = useMemo(
     () => dashboardData.maquinariaPorEstado.reduce((sum, item) => sum + item.value, 0),
@@ -596,7 +598,7 @@ export default function Dashboard() {
                 {dashboardData.timeline.map((item) => {
                   const Icon = item.icon
                   const fecha = new Date(item.fecha)
-                  const diffMs = Date.now() - fecha.getTime()
+                  const diffMs = ahora - fecha.getTime()
                   const diffMin = Math.floor(diffMs / 60000)
                   const diffHoras = Math.floor(diffMs / 3600000)
                   const diffDias = Math.floor(diffMs / 86400000)

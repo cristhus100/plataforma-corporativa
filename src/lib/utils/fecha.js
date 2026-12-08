@@ -24,6 +24,13 @@ export function diasEntre(a, b) {
   return Math.round(ms / 86_400_000)
 }
 
+/** Suma (o resta) días a una fecha 'YYYY-MM-DD' y devuelve 'YYYY-MM-DD'. */
+export function sumarDias(fecha, dias) {
+  const d = new Date(`${fecha}T00:00:00Z`)
+  d.setUTCDate(d.getUTCDate() + dias)
+  return d.toISOString().slice(0, 10)
+}
+
 /**
  * Valida una fecha de registro de turno: no futura y como máximo
  * `maxDiasAtras` días en el pasado (hora Colombia).

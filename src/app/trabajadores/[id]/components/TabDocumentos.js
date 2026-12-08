@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { Upload, FileText, Download, Trash2, Calendar, AlertTriangle, X, Plus, ToggleLeft, ToggleRight } from 'lucide-react';
 import { useToast } from '@/context/ToastContext';
+import { rutaArchivoUnica } from '@/lib/utils/archivos';
 
 export default function TabDocumentos({ trabajadorId, isAdmin = false }) {
   const { addToast, confirm } = useToast();
@@ -25,12 +26,6 @@ export default function TabDocumentos({ trabajadorId, isAdmin = false }) {
 
   const tipoSeleccionado = tiposDocumento.find(t => String(t.id) === String(formData.tipo_documento_id));
   const esCertificado = tipoSeleccionado?.nombre === 'Certificados';
-
-  useEffect(() => {
-    if (trabajadorId) {
-      cargarDatos();
-    }
-  }, [trabajadorId]);
 
   const cargarDatos = async () => {
     try {
@@ -68,6 +63,12 @@ export default function TabDocumentos({ trabajadorId, isAdmin = false }) {
     }
   };
 
+  useEffect(() => {
+    if (trabajadorId) {
+      cargarDatos();
+    }
+  }, [trabajadorId]);
+
   const handleFileChange = (e) => {
     const file = e.target.files[0];
     if (file) {
@@ -94,8 +95,7 @@ export default function TabDocumentos({ trabajadorId, isAdmin = false }) {
     let filePath = null;
 
     try {
-      const fileExt = formData.archivo.name.split('.').pop();
-      const fileName = `${trabajadorId}/${Date.now()}.${fileExt}`;
+      const fileName = rutaArchivoUnica(`${trabajadorId}`, formData.archivo.name);
       filePath = fileName;
 
       const { error: uploadError } = await supabase.storage

@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { Upload, FileText, Download, Trash2, Calendar, AlertTriangle, X, Plus } from 'lucide-react';
 import { useToast } from '@/context/ToastContext';
+import { rutaArchivoUnica } from '@/lib/utils/archivos';
 
 export default function TabDocumentos({ maquinariaId, isAdmin = false }) {
   const { addToast, confirm } = useToast();
@@ -22,10 +23,6 @@ export default function TabDocumentos({ maquinariaId, isAdmin = false }) {
     archivo: null,
     noVence: false,
   });
-
-  useEffect(() => {
-    if (maquinariaId) cargarDatos();
-  }, [maquinariaId]);
 
   const cargarDatos = async () => {
     try {
@@ -68,6 +65,10 @@ export default function TabDocumentos({ maquinariaId, isAdmin = false }) {
     }
   };
 
+  useEffect(() => {
+    if (maquinariaId) cargarDatos();
+  }, [maquinariaId]);
+
   const handleFileChange = (e) => {
     const file = e.target.files[0];
     if (file) {
@@ -89,8 +90,7 @@ export default function TabDocumentos({ maquinariaId, isAdmin = false }) {
     setUploading(true);
 
     try {
-      const fileExt = formData.archivo.name.split('.').pop();
-      const fileName = `maquinaria/${maquinariaId}/${Date.now()}.${fileExt}`;
+      const fileName = rutaArchivoUnica(`maquinaria/${maquinariaId}`, formData.archivo.name);
 
       const { error: uploadError } = await supabase.storage
         .from('documentos-maquinaria')

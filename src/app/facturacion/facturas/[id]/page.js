@@ -26,6 +26,13 @@ import {
   Loader2,
 } from 'lucide-react'
 
+
+const InfoRow = ({ label, value }) => (
+  <div className="flex justify-between py-2 border-b border-gray-100 last:border-0">
+    <dt className="text-sm text-gray-500">{label}</dt>
+    <dd className="text-sm font-medium text-gray-900 text-right">{value || '—'}</dd>
+  </div>
+)
 export default function FacturaDetallePage() {
   const { addToast } = useToast();
   const params = useParams()
@@ -221,13 +228,6 @@ export default function FacturaDetallePage() {
       </div>
     )
   }
-
-  const InfoRow = ({ label, value }) => (
-    <div className="flex justify-between py-2 border-b border-gray-100 last:border-0">
-      <dt className="text-sm text-gray-500">{label}</dt>
-      <dd className="text-sm font-medium text-gray-900 text-right">{value || '—'}</dd>
-    </div>
-  )
 
   const saldoPendiente = Number(factura.total) - (recibos.reduce((s, r) => s + Number(r.valor_aplicado || r.valor_pagado || 0), 0))
   const esEditable = factura.estado !== 'anulada' && factura.estado !== 'pagada'

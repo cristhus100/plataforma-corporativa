@@ -45,13 +45,6 @@ export default function EditarTerceroPage() {
     }
   }, [roleLoading, isAdmin, router])
 
-  useEffect(() => {
-    if (params.id) cargarDatos()
-  }, [params.id])
-
-  if (roleLoading) return <div className="p-8 text-center text-gray-500">Verificando permisos...</div>
-  if (!isAdmin) return null
-
   async function cargarDatos() {
     try {
       setCargando(true)
@@ -89,6 +82,10 @@ export default function EditarTerceroPage() {
     }
   }
 
+  useEffect(() => {
+    if (params.id) cargarDatos()
+  }, [params.id])
+
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target
     setFormData(prev => ({ ...prev, [name]: type === 'checkbox' ? checked : value }))
@@ -118,6 +115,10 @@ export default function EditarTerceroPage() {
       </div>
     )
   }
+
+  // Guardia de permisos DESPUÉS de todos los hooks (regla de hooks de React)
+  if (roleLoading) return <div className="p-8 text-center text-gray-500">Verificando permisos...</div>
+  if (!isAdmin) return null
 
   return (
     <div className="max-w-4xl mx-auto">

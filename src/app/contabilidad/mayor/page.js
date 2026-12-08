@@ -112,7 +112,14 @@ export default function MayorPage() {
     ? calcularSaldoCuenta(asientos, cuentaInfo.naturaleza)
     : 0;
 
-  let saldoCorriente = 0;
+  // Saldo acumulado fila por fila (calculado antes del render, sin mutar variables en el JSX)
+  const saldosAcumulados = [];
+  asientos.reduce((acum, a) => {
+    const val = Number(a.valor) || 0;
+    const siguiente = a.naturaleza === 'debito' ? acum + val : acum - val;
+    saldosAcumulados.push(siguiente);
+    return siguiente;
+  }, 0);
 
   function getNaturalezaBadge(nat) {
     return nat === 'debito'
@@ -293,15 +300,9 @@ export default function MayorPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-200 bg-white">
-                  {asientos.map((a) => {
-                    const val = Number(a.valor) || 0;
-                    if (a.naturaleza === 'debito') {
-                      saldoCorriente += val;
-                    } else {
-                      saldoCorriente -= val;
-                    }
-                    // Adjust for naturaleza of the account
-                    const runningSaldo = cuentaInfo.naturaleza === 'debito' ? saldoCorriente : -saldoCorriente;
+                  {asientos.map((a, i) => {
+                    // Ajuste según la naturaleza de la cuenta
+                    const runningSaldo = cuentaInfo.naturaleza === 'debito' ? saldosAcumulados[i] : -saldosAcumulados[i];
 
                     return (
                       <tr key={a.id} className="hover:bg-gray-50 transition">

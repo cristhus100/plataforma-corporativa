@@ -20,6 +20,42 @@ const TIPO_EVENTO = {
   documento: { label: 'Documento', color: 'bg-purple-500', icon: FileText },
 }
 
+function proyectarAnuales(base, year) {
+  const result = []
+
+  base.cumpleanos.forEach((t) => {
+    result.push({
+      fecha: new Date(year, t.mes, t.dia).toISOString(),
+      tipo: 'cumpleanos',
+      titulo: `Cumpleaños: ${t.nombre || ''} ${t.apellido || ''}`.trim(),
+      subtitulo: '',
+      link: `/trabajadores/${t.id}`,
+    })
+  })
+
+  base.ingresos.forEach((t) => {
+    result.push({
+      fecha: new Date(year, t.mes, t.dia).toISOString(),
+      tipo: 'ingreso',
+      titulo: `Ingreso: ${t.nombre || ''} ${t.apellido || ''}`.trim(),
+      subtitulo: '',
+      link: `/trabajadores/${t.id}`,
+    })
+  })
+
+  base.adquisiciones.forEach((m) => {
+    result.push({
+      fecha: new Date(year, m.mes, m.dia).toISOString(),
+      tipo: 'adquisicion',
+      titulo: `Adquisición: ${m.codigo || ''} ${m.nombre || ''}`.trim(),
+      subtitulo: '',
+      link: `/maquinaria/${m.id}`,
+    })
+  })
+
+  return result
+}
+
 export default function CalendarioPage() {
   const supabase = createClient()
   const { addToast } = useToast()
@@ -34,10 +70,6 @@ export default function CalendarioPage() {
 
   // Cargar eventos — se recarga solo cuando cambia el año para
   // traer documentos con vencimiento en el rango visible
-  useEffect(() => {
-    cargarDocumentos(año)
-  }, [año])
-
   async function cargarDocumentos(añoVisible) {
     try {
       setCargandoEventos(true)
@@ -111,41 +143,9 @@ export default function CalendarioPage() {
     }
   }
 
-  function proyectarAnuales(base, year) {
-    const result = []
-
-    base.cumpleanos.forEach((t) => {
-      result.push({
-        fecha: new Date(year, t.mes, t.dia).toISOString(),
-        tipo: 'cumpleanos',
-        titulo: `Cumpleaños: ${t.nombre || ''} ${t.apellido || ''}`.trim(),
-        subtitulo: '',
-        link: `/trabajadores/${t.id}`,
-      })
-    })
-
-    base.ingresos.forEach((t) => {
-      result.push({
-        fecha: new Date(year, t.mes, t.dia).toISOString(),
-        tipo: 'ingreso',
-        titulo: `Ingreso: ${t.nombre || ''} ${t.apellido || ''}`.trim(),
-        subtitulo: '',
-        link: `/trabajadores/${t.id}`,
-      })
-    })
-
-    base.adquisiciones.forEach((m) => {
-      result.push({
-        fecha: new Date(year, m.mes, m.dia).toISOString(),
-        tipo: 'adquisicion',
-        titulo: `Adquisición: ${m.codigo || ''} ${m.nombre || ''}`.trim(),
-        subtitulo: '',
-        link: `/maquinaria/${m.id}`,
-      })
-    })
-
-    return result
-  }
+  useEffect(() => {
+    cargarDocumentos(año)
+  }, [año])
 
   function proyectarEventosAnuales(year) {
     setEventos(prev => {

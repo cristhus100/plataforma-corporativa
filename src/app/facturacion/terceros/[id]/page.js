@@ -26,6 +26,23 @@ import {
   XCircle,
 } from 'lucide-react'
 
+
+const InfoCard = ({ title, icon: Icon, children }) => (
+  <div className="bg-white border border-gray-200 rounded-lg p-6">
+    <h3 className="text-sm font-semibold text-gray-900 flex items-center gap-2 mb-4">
+      <Icon className="h-4 w-4 text-gray-500" />
+      {title}
+    </h3>
+    <dl className="space-y-3">{children}</dl>
+  </div>
+)
+
+const InfoRow = ({ label, value }) => (
+  <div className="flex justify-between gap-2">
+    <dt className="text-sm text-gray-500">{label}</dt>
+    <dd className="text-sm font-medium text-gray-900 text-right">{value || '—'}</dd>
+  </div>
+)
 export default function TerceroDetallePage() {
   const { addToast } = useToast();
   const params = useParams()
@@ -37,12 +54,6 @@ export default function TerceroDetallePage() {
   const [error, setError] = useState(null)
   const [deleting, setDeleting] = useState(false)
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
-
-  useEffect(() => {
-    if (params.id) {
-      cargarTercero()
-    }
-  }, [params.id])
 
   async function cargarTercero() {
     try {
@@ -65,6 +76,12 @@ export default function TerceroDetallePage() {
       setLoading(false)
     }
   }
+
+  useEffect(() => {
+    if (params.id) {
+      cargarTercero()
+    }
+  }, [params.id])
 
   async function handleEliminar() {
     if (!tercero) return
@@ -133,23 +150,6 @@ export default function TerceroDetallePage() {
       </div>
     )
   }
-
-  const InfoCard = ({ title, icon: Icon, children }) => (
-    <div className="bg-white border border-gray-200 rounded-lg p-6">
-      <h3 className="text-sm font-semibold text-gray-900 flex items-center gap-2 mb-4">
-        <Icon className="h-4 w-4 text-gray-500" />
-        {title}
-      </h3>
-      <dl className="space-y-3">{children}</dl>
-    </div>
-  )
-
-  const InfoRow = ({ label, value }) => (
-    <div className="flex justify-between gap-2">
-      <dt className="text-sm text-gray-500">{label}</dt>
-      <dd className="text-sm font-medium text-gray-900 text-right">{value || '—'}</dd>
-    </div>
-  )
 
   return (
     <div className="max-w-5xl mx-auto space-y-6">

@@ -54,10 +54,6 @@ export default function EditarOrdenPage() {
     observaciones: false,
   });
 
-  useEffect(() => {
-    if (params.id) cargarDatos();
-  }, [params.id]);
-
   async function cargarDatos() {
     try {
       const [maqRes, vehRes, frentesRes, trabRes] = await Promise.all([
@@ -102,6 +98,10 @@ export default function EditarOrdenPage() {
       setCargando(false);
     }
   }
+
+  useEffect(() => {
+    if (params.id) cargarDatos();
+  }, [params.id]);
 
   const toggleSection = (section) => {
     setOpenSections(prev => ({ ...prev, [section]: !prev[section] }));

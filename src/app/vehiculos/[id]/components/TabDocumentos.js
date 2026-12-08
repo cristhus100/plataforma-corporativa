@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { Upload, FileText, Download, Trash2, Calendar, AlertTriangle, X, Plus } from 'lucide-react';
 import { useToast } from '@/context/ToastContext';
+import { rutaArchivoUnica } from '@/lib/utils/archivos';
 
 export default function TabDocumentos({ vehiculoId, isAdmin = false }) {
   const { addToast } = useToast();
@@ -22,12 +23,6 @@ export default function TabDocumentos({ vehiculoId, isAdmin = false }) {
     archivo: null,
     noVence: false,
   });
-
-  useEffect(() => {
-    if (vehiculoId) {
-      cargarDatos();
-    }
-  }, [vehiculoId]);
 
   const cargarDatos = async () => {
     try {
@@ -74,6 +69,12 @@ export default function TabDocumentos({ vehiculoId, isAdmin = false }) {
     }
   };
 
+  useEffect(() => {
+    if (vehiculoId) {
+      cargarDatos();
+    }
+  }, [vehiculoId]);
+
   const handleFileChange = (e) => {
     const file = e.target.files[0];
     if (file) {
@@ -96,8 +97,7 @@ export default function TabDocumentos({ vehiculoId, isAdmin = false }) {
     let filePath = null;
 
     try {
-      const fileExt = formData.archivo.name.split('.').pop();
-      const fileName = `${vehiculoId}/${Date.now()}.${fileExt}`;
+      const fileName = rutaArchivoUnica(`${vehiculoId}`, formData.archivo.name);
       filePath = fileName;
 
       const { error: uploadError } = await supabase.storage

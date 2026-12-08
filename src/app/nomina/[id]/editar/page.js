@@ -28,10 +28,6 @@ export default function EditarNominasPage() {
   const [guardando, setGuardando] = useState(false);
   const [guardadoExito, setGuardadoExito] = useState(false);
 
-  useEffect(() => {
-    if (periodoId && !roleLoading) cargarDatos();
-  }, [periodoId, roleLoading]);
-
   const cargarDatos = async () => {
     try {
       setLoading(true);
@@ -65,6 +61,10 @@ export default function EditarNominasPage() {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    if (periodoId && !roleLoading) cargarDatos();
+  }, [periodoId, roleLoading]);
 
   const handleTrabajadorChange = (id) => {
     setTrabajadorSeleccionado(id);

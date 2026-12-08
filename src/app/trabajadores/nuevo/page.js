@@ -71,10 +71,6 @@ export default function NuevoTrabajadorPage() {
     activo: true,
   });
 
-  useEffect(() => {
-    cargarCatalogos();
-  }, []);
-
   const cargarCatalogos = async () => {
     const { data: cargosData } = await supabase.from('cargos').select('*').order('nombre');
     const { data: deptData } = await supabase.from('departamentos').select('*').order('nombre');
@@ -87,6 +83,10 @@ export default function NuevoTrabajadorPage() {
     )
     setFrentes(soloSantaRosa);
   };
+
+  useEffect(() => {
+    cargarCatalogos();
+  }, []);
 
   const toggleSection = (section) => {
     setOpenSections((prev) => ({ ...prev, [section]: !prev[section] }));
