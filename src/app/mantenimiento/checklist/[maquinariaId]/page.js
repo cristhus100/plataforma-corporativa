@@ -3,12 +3,13 @@
 export const dynamic = 'force-dynamic';
 
 /**
- * QR ÚNICO DE CABINA — un solo código por máquina.
+ * QR DE TURNO (operador) — se usa en cada turno.
  * El operador escribe su nombre una vez y desde aquí:
  *   1. hace el checklist diario (uno por día),
  *   2. registra su turno (horómetro final, filtro de aire, tanqueo),
  *   3. registra un tanqueo suelto (sin cerrar turno).
- * La URL antigua /mantenimiento/cambio-aceite/[id] redirige aquí.
+ * El cambio de aceite y filtros tiene su propio QR de mantenimiento:
+ * /mantenimiento/cambio-aceite/[id].
  */
 
 import { useState, useEffect, useCallback } from 'react';

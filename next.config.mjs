@@ -3,18 +3,6 @@ const nextConfig = {
   allowedDevOrigins: ['192.168.1.8', 'localhost'],
   output: 'standalone',
 
-  // QR único por máquina: la URL antigua del QR de horómetro (ya impresa
-  // en cabinas) lleva a la pantalla única de checklist + turno + tanqueo.
-  async redirects() {
-    return [
-      {
-        source: '/mantenimiento/cambio-aceite/:maquinariaId',
-        destination: '/mantenimiento/checklist/:maquinariaId',
-        permanent: false,
-      },
-    ]
-  },
-
   async headers() {
     const csp = [
       "default-src 'self'",

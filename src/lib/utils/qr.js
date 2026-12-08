@@ -39,8 +39,18 @@ export function dominioQr(origin, env = { sitio: ENV_SITIO, vercelProd: ENV_VERC
   return (origin || '').replace(/\/+$/, '')
 }
 
-export function urlQrCabina(maquinariaId, origin, env) {
+function urlQr(ruta, maquinariaId, origin, env) {
   const dominio = dominioQr(origin, env)
   if (!dominio || maquinariaId == null) return ''
-  return `${dominio}/mantenimiento/checklist/${encodeURIComponent(maquinariaId)}`
+  return `${dominio}/mantenimiento/${ruta}/${encodeURIComponent(maquinariaId)}`
+}
+
+/** QR de cada turno (operador): checklist + registro de turno + tanqueo. */
+export function urlQrCabina(maquinariaId, origin, env) {
+  return urlQr('checklist', maquinariaId, origin, env)
+}
+
+/** QR de mantenimiento (técnico): cambio de aceite y filtros. */
+export function urlQrMantenimiento(maquinariaId, origin, env) {
+  return urlQr('cambio-aceite', maquinariaId, origin, env)
 }

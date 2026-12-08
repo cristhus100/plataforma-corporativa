@@ -86,7 +86,7 @@ export default function TabChecklistDiario({ maquinariaId, maquinaria, onUpdate,
   const handleDownloadQR = () => {
     if (!canvasRef.current) return;
     const link = document.createElement('a');
-    link.download = `QR-${maquinaria.codigo_interno || maquinariaId}.png`;
+    link.download = `QR-Turno-${maquinaria.codigo_interno || maquinariaId}.png`;
     link.href = canvasRef.current.toDataURL('image/png');
     link.click();
   };
@@ -243,7 +243,7 @@ export default function TabChecklistDiario({ maquinariaId, maquinaria, onUpdate,
       {/* QR único de cabina: checklist, registro de turno y tanqueos */}
       <div className="bg-white rounded-lg border border-gray-200 p-6">
         <h3 className="text-sm font-semibold text-gray-900 mb-4 flex items-center gap-2">
-          <QrCode className="w-4 h-4" /> Código QR de la máquina
+          <QrCode className="w-4 h-4" /> QR de turno (checklist, horómetro y tanqueo)
         </h3>
         {qrLocal && (
           <div className="mb-4 bg-yellow-50 border border-yellow-200 rounded-lg p-3 text-sm text-yellow-800 flex items-start gap-2">
@@ -257,7 +257,7 @@ export default function TabChecklistDiario({ maquinariaId, maquinaria, onUpdate,
           </div>
           <div className="flex-1 flex flex-col sm:flex-row items-center justify-center gap-2 text-center sm:text-left">
             <p className="text-sm text-gray-500">
-              Un solo QR por máquina: desde la cabina el operador hace el checklist, registra su turno (horómetro) y los tanqueos, sin iniciar sesión.
+              Para el operador en cada turno: checklist, registro de horómetro y tanqueos, sin iniciar sesión. El cambio de aceite y filtros tiene su propio QR (pestaña Cambio de Aceite).
             </p>
             <button
               onClick={handleDownloadQR}

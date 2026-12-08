@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { urlQrCabina, esOrigenLocal, dominioQr } from '@/lib/utils/qr'
+import { urlQrCabina, urlQrMantenimiento, esOrigenLocal, dominioQr } from '@/lib/utils/qr'
 
 const sinEnv = { sitio: '', vercelProd: '' }
 
@@ -16,6 +16,14 @@ describe('urlQrCabina()', () => {
   it('devuelve vacío si falta el dominio o el id', () => {
     expect(urlQrCabina(6, '', sinEnv)).toBe('')
     expect(urlQrCabina(null, 'https://ejemplo.com', sinEnv)).toBe('')
+  })
+})
+
+describe('urlQrMantenimiento()', () => {
+  it('apunta a la pantalla de cambio de aceite y filtros (distinta al checklist)', () => {
+    expect(urlQrMantenimiento(6, 'https://plataforma-corporativa-3fgs.vercel.app', sinEnv))
+      .toBe('https://plataforma-corporativa-3fgs.vercel.app/mantenimiento/cambio-aceite/6')
+    expect(urlQrMantenimiento(6, 'https://x.app', sinEnv)).not.toBe(urlQrCabina(6, 'https://x.app', sinEnv))
   })
 })
 

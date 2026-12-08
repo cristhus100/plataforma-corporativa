@@ -78,6 +78,19 @@ const kilometrajeSchema = z.object({
   tanqueo_galones: galonesSchema.optional().nullable(),
 })
 
+const TIPOS_MANTENIMIENTO = ['aceite', 'filtro_combustible', 'filtro_aire']
+
+const mantenimientoSchema = z.object({
+  maquinariaId: idSchema,
+  tecnico_nombre: z.string().trim()
+    .min(2, 'Ingresa el nombre del técnico (mínimo 2 caracteres)')
+    .max(100, 'Nombre demasiado largo'),
+  tipos: z.array(z.enum(TIPOS_MANTENIMIENTO))
+    .min(1, 'Selecciona qué se cambió')
+    .max(TIPOS_MANTENIMIENTO.length),
+  horometro: z.number().positive('Ingresa el horómetro').max(10_000_000),
+})
+
 // Diferencias máximas por registro (evita errores de digitación)
 const MAX_HORAS_POR_REGISTRO = 1000
 const MAX_KM_POR_REGISTRO = 5000
@@ -126,7 +139,12 @@ export async function obtenerMaquinariaMovil(maquinariaId) {
 
     const { data, error } = await supabase
       .from('maquinaria')
-      .select('id, nombre, codigo_interno, horometro_actual, estado, ultimo_cambio_aceite_horometro, ultima_condicion_filtro_aire')
+      .select([
+        'id', 'nombre', 'codigo_interno', 'horometro_actual', 'estado', 'ultima_condicion_filtro_aire',
+        'ultimo_cambio_aceite_horometro', 'ultimo_cambio_aceite_fecha',
+        'ultimo_cambio_filtro_combustible_horometro', 'ultimo_cambio_filtro_combustible_fecha',
+        'ultimo_cambio_filtro_aire_horometro', 'ultimo_cambio_filtro_aire_fecha',
+      ].join(', '))
       .eq('id', id.data)
       .maybeSingle()
 
@@ -320,6 +338,90 @@ export async function guardarHorometroMovil(datos) {
     return { success: true, horometro_inicial: inicial, horometro_final: d.horometro_final }
   } catch (err) {
     return fallo('guardarHorometroMovil', err)
+  }
+}
+
+/**
+ * Registra cambio de aceite y/o filtros desde el QR de mantenimiento.
+ * Por cada tipo crea una fila en registros_horometro (historial) y actualiza
+ * los campos "último cambio" de la máquina. El horómetro puede ser el actual
+ * o una lectura mayor (si el técnico lo leyó después del último turno).
+ */
+export async function registrarMantenimientoMovil(datos) {
+  try {
+    if (await limitePorIp('mantenimiento', 10)) return { success: false, error: ERROR_LIMITE }
+
+    const validacion = await validate(mantenimientoSchema, datos)
+    if (!validacion.success) return { success: false, error: validacion.error }
+
+    const d = validacion.data
+    const tipos = [...new Set(d.tipos)]
+    const supabase = createServiceClient()
+
+    const { data: maquina } = await supabase
+      .from('maquinaria')
+      .select('horometro_actual')
+      .eq('id', d.maquinariaId)
+      .maybeSingle()
+
+    if (!maquina) return { success: false, error: 'Equipo no encontrado' }
+
+    const actual = Number(maquina.horometro_actual) || 0
+    if (d.horometro < actual) {
+      return { success: false, error: `El horómetro no puede ser menor al actual (${actual} hrs)` }
+    }
+    if (d.horometro - actual > MAX_HORAS_POR_REGISTRO) {
+      return { success: false, error: `Revisa el horómetro: son más de ${MAX_HORAS_POR_REGISTRO} horas sobre el actual` }
+    }
+
+    const hoy = hoyColombia()
+    const filas = tipos.map((tipo) => ({
+      maquinaria_id: d.maquinariaId,
+      operador_nombre: d.tecnico_nombre,
+      operador_cedula: '',
+      fecha: hoy,
+      horometro_inicial: d.horometro,
+      horometro_final: d.horometro,
+      es_cambio_aceite: tipo === 'aceite',
+      es_cambio_filtro_combustible: tipo === 'filtro_combustible',
+      es_cambio_filtro_aire: tipo === 'filtro_aire',
+    }))
+
+    const { error: errInsert } = await supabase.from('registros_horometro').insert(filas)
+    if (errInsert) return fallo('registrarMantenimientoMovil', errInsert)
+
+    const cambios = {}
+    if (d.horometro > actual) cambios.horometro_actual = d.horometro
+    if (tipos.includes('aceite')) {
+      cambios.ultimo_cambio_aceite_horometro = d.horometro
+      cambios.ultimo_cambio_aceite_fecha = hoy
+      cambios.ultimo_cambio_aceite_operador = d.tecnico_nombre
+    }
+    if (tipos.includes('filtro_combustible')) {
+      cambios.ultimo_cambio_filtro_combustible_horometro = d.horometro
+      cambios.ultimo_cambio_filtro_combustible_fecha = hoy
+      cambios.ultimo_cambio_filtro_combustible_operador = d.tecnico_nombre
+    }
+    if (tipos.includes('filtro_aire')) {
+      cambios.ultimo_cambio_filtro_aire_horometro = d.horometro
+      cambios.ultimo_cambio_filtro_aire_fecha = hoy
+      cambios.ultimo_cambio_filtro_aire_operador = d.tecnico_nombre
+      cambios.ultima_condicion_filtro_aire = 'buena'
+    }
+
+    const { error: errUpdate } = await supabase
+      .from('maquinaria')
+      .update(cambios)
+      .eq('id', d.maquinariaId)
+
+    if (errUpdate) return fallo('registrarMantenimientoMovil (maquinaria)', errUpdate)
+
+    revalidatePath(`/maquinaria/${d.maquinariaId}`)
+    revalidatePath('/maquinaria')
+
+    return { success: true, tipos, horometro: d.horometro, fecha: hoy }
+  } catch (err) {
+    return fallo('registrarMantenimientoMovil', err)
   }
 }
 

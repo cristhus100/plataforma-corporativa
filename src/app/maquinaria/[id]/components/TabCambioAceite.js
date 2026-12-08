@@ -29,7 +29,8 @@ import {
   Wind,
 } from 'lucide-react';
 import QRCode from 'qrcode';
-import { urlQrCabina, esOrigenLocal } from '@/lib/utils/qr';
+import { urlQrMantenimiento, esOrigenLocal } from '@/lib/utils/qr';
+import { hoyColombia } from '@/lib/utils/fecha';
 import { useToast } from '@/context/ToastContext';
 
 export default function TabCambioAceite({ maquinariaId, maquinaria, onUpdate, isAdmin = false }) {
@@ -68,7 +69,7 @@ export default function TabCambioAceite({ maquinariaId, maquinaria, onUpdate, is
   const configFiltroAire = getEstadoAceiteConfig(estadoFiltroAire);
 
   const origen = typeof window !== 'undefined' ? window.location.origin : '';
-  const qrUrl = urlQrCabina(maquinariaId, origen);
+  const qrUrl = urlQrMantenimiento(maquinariaId, origen);
   const qrLocal = esOrigenLocal(qrUrl);
 
   const AlertIconAceite = estadoAceite === 'VENCIDO' ? AlertTriangle
@@ -122,7 +123,7 @@ export default function TabCambioAceite({ maquinariaId, maquinaria, onUpdate, is
   const handleDownloadQR = () => {
     if (!canvasRef.current) return;
     const link = document.createElement('a');
-    link.download = `QR-${maquinaria.codigo_interno || maquinariaId}.png`;
+    link.download = `QR-Mantenimiento-${maquinaria.codigo_interno || maquinariaId}.png`;
     link.href = canvasRef.current.toDataURL('image/png');
     link.click();
   };
@@ -152,7 +153,7 @@ export default function TabCambioAceite({ maquinariaId, maquinaria, onUpdate, is
     try {
       setGuardandoAceite(true);
       setError(null);
-      const hoy = new Date().toISOString().split('T')[0];
+      const hoy = hoyColombia();
       const hActual = maquinaria.horometro_actual || 0;
 
       const { error: errInsert } = await supabase.from('registros_horometro').insert([{
@@ -193,7 +194,7 @@ export default function TabCambioAceite({ maquinariaId, maquinaria, onUpdate, is
     try {
       setGuardandoFiltro(true);
       setError(null);
-      const hoy = new Date().toISOString().split('T')[0];
+      const hoy = hoyColombia();
       const hActual = maquinaria.horometro_actual || 0;
 
       const { error: errInsert } = await supabase.from('registros_horometro').insert([{
@@ -234,14 +235,27 @@ export default function TabCambioAceite({ maquinariaId, maquinaria, onUpdate, is
     try {
       setGuardandoAire(true);
       setError(null);
-      const hoy = new Date().toISOString().split('T')[0];
+      const hoy = hoyColombia();
       const hActual = maquinaria.horometro_actual || 0;
+
+      const { error: errInsert } = await supabase.from('registros_horometro').insert([{
+        maquinaria_id: maquinariaId,
+        operador_nombre: tecnicoAire.trim(),
+        fecha: hoy,
+        horometro_inicial: hActual,
+        horometro_final: hActual,
+        es_cambio_filtro_aire: true,
+      }]);
+      if (errInsert) throw errInsert;
 
       const { error: err } = await supabase.from('maquinaria').update({
         ultimo_cambio_filtro_aire_horometro: hActual,
         ultimo_cambio_filtro_aire_fecha: hoy,
+        ultimo_cambio_filtro_aire_operador: tecnicoAire.trim(),
+        ultima_condicion_filtro_aire: 'buena',
       }).eq('id', maquinariaId);
       if (err) throw err;
+      cargarLecturas();
 
       setConfirmarAire(false);
       setTecnicoAire('');
@@ -516,7 +530,7 @@ export default function TabCambioAceite({ maquinariaId, maquinaria, onUpdate, is
       {/* QR Code */}
       <div className="bg-white rounded-lg border border-gray-200 p-6">
         <h3 className="text-sm font-semibold text-gray-900 mb-4 flex items-center gap-2">
-          <QrCode className="w-4 h-4" /> Código QR de la máquina
+          <QrCode className="w-4 h-4" /> QR de mantenimiento (cambio de aceite y filtros)
         </h3>
         {qrLocal && (
           <div className="mb-4 bg-yellow-50 border border-yellow-200 rounded-lg p-3 text-sm text-yellow-800 flex items-start gap-2">
@@ -529,7 +543,7 @@ export default function TabCambioAceite({ maquinariaId, maquinaria, onUpdate, is
             <canvas ref={canvasRef} />
           </div>
         </div>
-        <p className="text-center text-xs text-gray-500 mt-3">Es el mismo QR del checklist: checklist diario, registro de turno (horómetro) y tanqueos</p>
+        <p className="text-center text-xs text-gray-500 mt-3">Para el técnico: registra el cambio de aceite, filtro de combustible o filtro de aire. Es distinto al QR de checklist de cada turno.</p>
       </div>
 
       {/* Historial */}
@@ -566,6 +580,9 @@ export default function TabCambioAceite({ maquinariaId, maquinaria, onUpdate, is
                   } else if (lectura.es_cambio_filtro_combustible) {
                     badgeTipo = 'FILTRO COMBUSTIBLE';
                     badgeStyle = { backgroundColor: '#2563EB', color: '#FFFFFF' };
+                  } else if (lectura.es_cambio_filtro_aire) {
+                    badgeTipo = 'FILTRO AIRE';
+                    badgeStyle = { backgroundColor: '#059669', color: '#FFFFFF' };
                   }
                   return (
                     <tr key={lectura.id} className={`hover:bg-gray-50 ${badgeTipo ? 'bg-blue-50/30' : ''}`}>
