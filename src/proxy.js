@@ -41,6 +41,17 @@ export async function proxy(request) {
   const isPublicPath = publicPaths.some(p => pathname.startsWith(p))
   const isQrPath = qrPaths.some(p => pathname.startsWith(p))
 
+  // Si Supabase no acepta la URL de retorno, manda el enlace del correo a la
+  // raíz del sitio (?code= o ?token_hash=). Se reenvía a /auth/confirm para
+  // no perder el enlace de recuperación/invitación.
+  const sp = request.nextUrl.searchParams
+  if (pathname === '/' && (sp.has('code') || sp.has('token_hash'))) {
+    const url = request.nextUrl.clone()
+    url.pathname = '/auth/confirm'
+    if (!url.searchParams.has('next')) url.searchParams.set('next', '/auth/callback')
+    return NextResponse.redirect(url)
+  }
+
   // Si no hay usuario y no está en ruta pública ni QR → redirigir a login
   if (!user && !isPublicPath && !isQrPath) {
     const url = request.nextUrl.clone()
@@ -50,8 +61,9 @@ export async function proxy(request) {
     return NextResponse.redirect(url)
   }
 
-  // Si hay usuario y está en login → redirigir al dashboard
-  if (user && isPublicPath) {
+  // Si hay usuario y está en login → redirigir al dashboard.
+  // /auth/* NO: ahí el usuario recién recuperado define su nueva contraseña.
+  if (user && isPublicPath && !pathname.startsWith('/auth')) {
     const url = request.nextUrl.clone()
     url.pathname = '/'
     return NextResponse.redirect(url)

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, Suspense } from 'react'
+import { useState, useEffect, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import Image from 'next/image'
@@ -23,6 +23,15 @@ function LoginForm() {
   const [showPassword, setShowPassword] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
+
+  // Enlaces de correo con formato antiguo (#access_token=..., p. ej. una
+  // invitación) que caen en el login: llevarlos a la pantalla de contraseña.
+  useEffect(() => {
+    const hash = window.location.hash
+    if (/access_token=|error_description=/.test(hash)) {
+      window.location.replace(`/auth/callback${hash}`)
+    }
+  }, [])
 
   async function handleSubmit(e) {
     e.preventDefault()

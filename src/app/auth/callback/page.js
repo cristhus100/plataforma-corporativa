@@ -1,84 +1,113 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
+import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 import { Loader2, Check, AlertTriangle, Eye, EyeOff } from 'lucide-react'
-import { useToast } from '@/context/ToastContext'
 
+const MENSAJES_ERROR = {
+  invalido: 'El enlace es inválido o ya expiró. Pide uno nuevo.',
+  otro_navegador:
+    'Abre el enlace del correo en el mismo navegador (y el mismo equipo) donde pediste el cambio de contraseña, o pide uno nuevo desde aquí.',
+  sin_sesion: 'Enlace inválido. Asegúrate de usar el enlace completo del correo, o pide uno nuevo.',
+}
+
+/**
+ * Pantalla de "nueva contraseña". Llega aquí:
+ *  - desde /auth/confirm, que ya dejó la sesión de recuperación en cookies
+ *    (formato actual de Supabase: ?code= o ?token_hash=);
+ *  - o con el formato antiguo #access_token=...&type=recovery|invite.
+ */
 export default function AuthCallbackPage() {
   const router = useRouter()
   const supabase = createClient()
-  const { addToast } = useToast()
 
-  const [mode, setMode] = useState('loading') // loading | recovery | success | error
+  const [estado, setEstado] = useState({ mode: 'loading', errorMsg: null })
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
-  const [errorMsg, setErrorMsg] = useState(null)
+  const [errorForm, setErrorForm] = useState(null)
   const [guardando, setGuardando] = useState(false)
 
-  useEffect(() => {
-    // Leer hash fragment de la URL (Supabase lo envía como #access_token=...&type=recovery)
-    const hash = window.location.hash.substring(1)
-    const params = new URLSearchParams(hash)
-    const type = params.get('type')
-    const accessToken = params.get('access_token')
-    const refreshToken = params.get('refresh_token')
+  // Determina el estado inicial sin llamar setState dentro del efecto
+  const pedirEstado = useCallback(async () => {
+    const query = new URLSearchParams(window.location.search)
+    const hash = new URLSearchParams(window.location.hash.substring(1))
 
-    if (type === 'recovery' && accessToken) {
-      // Establecer sesión con el token de recuperación
-      supabase.auth.setSession({
-        access_token: accessToken,
-        refresh_token: refreshToken || '',
-      }).then(({ error }) => {
-        if (error) {
-          console.error('Error al establecer sesión de recuperación:', error)
-          addToast('Error al restablecer la contraseña', { type: 'error' })
-          setMode('error')
-          setErrorMsg('El enlace de recuperación es inválido o ha expirado.')
-        } else {
-          setMode('recovery')
-        }
-      })
-    } else if (type === 'signup') {
-      // Confirmación de registro exitoso
-      setMode('success')
-    } else {
-      setMode('error')
-      setErrorMsg('Enlace inválido. Asegúrate de usar el enlace completo del correo.')
+    const codigoError = query.get('error')
+    if (codigoError) {
+      return { mode: 'error', errorMsg: MENSAJES_ERROR[codigoError] || MENSAJES_ERROR.invalido }
     }
-  }, [])
+    if (hash.get('error_description')) {
+      return { mode: 'error', errorMsg: MENSAJES_ERROR.invalido }
+    }
+
+    // Formato antiguo (implícito): tokens en el fragmento #
+    const accessToken = hash.get('access_token')
+    const type = hash.get('type')
+    if (accessToken && (type === 'recovery' || type === 'invite')) {
+      const { error } = await supabase.auth.setSession({
+        access_token: accessToken,
+        refresh_token: hash.get('refresh_token') || '',
+      })
+      // Quitar los tokens de la barra de direcciones / historial
+      window.history.replaceState(null, '', window.location.pathname)
+      return error
+        ? { mode: 'error', errorMsg: MENSAJES_ERROR.invalido }
+        : { mode: 'recovery', errorMsg: null }
+    }
+    if (type === 'signup') return { mode: 'success', errorMsg: null }
+
+    // Formato actual: /auth/confirm ya creó la sesión en cookies
+    const { data: { user } } = await supabase.auth.getUser()
+    return user
+      ? { mode: 'recovery', errorMsg: null }
+      : { mode: 'error', errorMsg: MENSAJES_ERROR.sin_sesion }
+  }, [supabase])
+
+  useEffect(() => {
+    let vigente = true
+    pedirEstado()
+      .catch(() => ({ mode: 'error', errorMsg: MENSAJES_ERROR.invalido }))
+      .then((nuevo) => { if (vigente) setEstado(nuevo) })
+    return () => { vigente = false }
+  }, [pedirEstado])
 
   async function handleSubmit(e) {
     e.preventDefault()
-    setGuardando(true)
-    setErrorMsg(null)
+    setErrorForm(null)
 
     if (password.length < 6) {
-      setErrorMsg('La contraseña debe tener al menos 6 caracteres.')
-      setGuardando(false)
+      setErrorForm('La contraseña debe tener al menos 6 caracteres.')
       return
     }
-
     if (password !== confirmPassword) {
-      setErrorMsg('Las contraseñas no coinciden.')
-      setGuardando(false)
+      setErrorForm('Las contraseñas no coinciden.')
       return
     }
 
+    setGuardando(true)
     const { error } = await supabase.auth.updateUser({ password })
+    setGuardando(false)
 
     if (error) {
-      setErrorMsg(error.message)
-      setGuardando(false)
-    } else {
-      setMode('success')
-      setTimeout(() => {
-        router.push('/login')
-      }, 3000)
+      setErrorForm(
+        /different from the old/i.test(error.message)
+          ? 'La nueva contraseña debe ser distinta a la anterior.'
+          : /session/i.test(error.message)
+            ? 'La sesión de recuperación expiró. Pide un enlace nuevo.'
+            : 'No se pudo cambiar la contraseña. Intenta de nuevo.'
+      )
+      return
     }
+
+    setEstado({ mode: 'success', errorMsg: null })
+    // La sesión ya quedó iniciada con la nueva contraseña: ir al inicio
+    setTimeout(() => router.replace('/'), 2500)
   }
+
+  const { mode, errorMsg } = estado
 
   if (mode === 'loading') {
     return (
@@ -98,12 +127,9 @@ export default function AuthCallbackPage() {
           <AlertTriangle className="w-12 h-12 text-red-500 mx-auto mb-4" />
           <h1 className="text-xl font-bold text-gray-900 mb-2">Enlace inválido</h1>
           <p className="text-sm text-gray-600 mb-6">{errorMsg}</p>
-          <a
-            href="/forgot-password"
-            className="text-sm text-blue-600 hover:text-blue-700 underline"
-          >
+          <Link href="/forgot-password" className="text-sm text-blue-600 hover:text-blue-700 underline">
             Solicitar un nuevo enlace
-          </a>
+          </Link>
         </div>
       </div>
     )
@@ -116,14 +142,14 @@ export default function AuthCallbackPage() {
           <Check className="w-12 h-12 text-green-500 mx-auto mb-4" />
           <h1 className="text-xl font-bold text-gray-900 mb-2">Contraseña actualizada</h1>
           <p className="text-sm text-gray-600">
-            Tu contraseña se ha restablecido exitosamente. Serás redirigido al inicio de sesión...
+            Tu contraseña se cambió correctamente. Te llevamos al inicio...
           </p>
         </div>
       </div>
     )
   }
 
-  // mode === 'recovery' — mostrar formulario de nueva contraseña
+  // mode === 'recovery' — formulario de nueva contraseña
   return (
     <div className="min-h-screen flex items-center justify-center bg-gray-50 p-8">
       <div className="w-full max-w-md bg-white rounded-lg border border-gray-200 p-8 shadow-sm">
@@ -151,6 +177,7 @@ export default function AuthCallbackPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Mínimo 6 caracteres"
+                autoComplete="new-password"
                 required
                 minLength={6}
                 className="w-full px-4 py-2.5 pr-10 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#1A1A1A] focus:border-[#1A1A1A]"
@@ -176,15 +203,16 @@ export default function AuthCallbackPage() {
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
               placeholder="Repite la contraseña"
+              autoComplete="new-password"
               required
               minLength={6}
               className="w-full px-4 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#1A1A1A] focus:border-[#1A1A1A]"
             />
           </div>
 
-          {errorMsg && (
+          {errorForm && (
             <div className="bg-red-50 border border-red-200 rounded-lg p-3">
-              <p className="text-sm text-red-700">{errorMsg}</p>
+              <p className="text-sm text-red-700">{errorForm}</p>
             </div>
           )}
 
