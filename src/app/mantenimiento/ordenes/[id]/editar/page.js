@@ -60,7 +60,7 @@ export default function EditarOrdenPage() {
         supabase.from('maquinaria').select('id, codigo_interno, nombre, horometro_actual, frente_trabajo_id').eq('activo', true).order('codigo_interno'),
         supabase.from('vehiculos').select('id, nombre, placa, frente_trabajo_id').eq('activo', true).order('nombre'),
         supabase.from('frentes_trabajo').select('id, codigo, nombre').eq('activo', true).order('nombre'),
-        supabase.from('trabajadores').select('id, cedula, nombre, primer_apellido').eq('activo', true).order('primer_apellido'),
+        supabase.from('trabajadores').select('id, trabajadores_privado(cedula), nombre, primer_apellido').eq('activo', true).order('primer_apellido'),
       ]);
 
       setMaquinaria(maqRes.data || []);

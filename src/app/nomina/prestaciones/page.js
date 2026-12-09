@@ -2,6 +2,7 @@
 
 export const dynamic = 'force-dynamic'
 
+import { cedulaDe } from '@/lib/utils/trabajador';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -71,8 +72,8 @@ export default function PrestacionesPage() {
       setLoading(true);
       setError(null);
       const [liqRes, trabRes] = await Promise.all([
-        supabase.from('liquidacion_prestaciones').select('*, trabajador:trabajador_id(id, nombre, primer_apellido, cedula)').order('created_at', { ascending: false }),
-        supabase.from('trabajadores').select('id, nombre, primer_apellido, cedula').eq('activo', true).order('primer_apellido'),
+        supabase.from('liquidacion_prestaciones').select('*, trabajador:trabajador_id(id, nombre, primer_apellido, trabajadores_privado(cedula))').order('created_at', { ascending: false }),
+        supabase.from('trabajadores').select('id, nombre, primer_apellido, trabajadores_privado(cedula)').eq('activo', true).order('primer_apellido'),
       ]);
       setLiquidaciones(liqRes.data || []);
       setTrabajadores(trabRes.data || []);
@@ -205,7 +206,7 @@ export default function PrestacionesPage() {
                 <label className="block text-sm font-medium text-gray-700 mb-1">Trabajador <span className="text-red-500">*</span></label>
                 <select name="trabajador_id" value={form.trabajador_id} onChange={handleFormChange} required className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-blue-500">
                   <option value="">Seleccionar...</option>
-                  {trabajadores.map((t) => (<option key={t.id} value={t.id}>{t.nombre} {t.primer_apellido} ({t.cedula})</option>))}
+                  {trabajadores.map((t) => (<option key={t.id} value={t.id}>{t.nombre} {t.primer_apellido} ({cedulaDe(t)})</option>))}
                 </select>
               </div>
               <div>

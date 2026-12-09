@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { createClient } from '@/lib/supabase/client';
-import { getNombreCompleto } from '@/lib/utils/trabajador';
+import { getNombreCompleto, cedulaDe } from '@/lib/utils/trabajador';
 import { User, Search, X, Check, UserCheck, Calendar, Loader2 } from 'lucide-react';
 import { useToast } from '@/context/ToastContext';
 import { asignarOperadorMaquinaria } from '@/actions/registros';
@@ -23,7 +23,7 @@ export default function TabOperador({ maquinaria, onUpdate, isAdmin = false }) {
     try {
       const { data, error } = await supabase
         .from('trabajadores')
-        .select('id, cedula, primer_apellido, segundo_apellido, nombre, cargo:cargos(nombre)')
+        .select('id, trabajadores_privado(cedula), primer_apellido, segundo_apellido, nombre, cargo:cargos(nombre)')
         .eq('id', operadorActual)
         .single();
 
@@ -44,20 +44,22 @@ export default function TabOperador({ maquinaria, onUpdate, isAdmin = false }) {
     try {
       let query = supabase
         .from('trabajadores')
-        .select('id, cedula, primer_apellido, segundo_apellido, nombre, cargo:cargos(nombre)')
+        .select('id, trabajadores_privado(cedula), primer_apellido, segundo_apellido, nombre, cargo:cargos(nombre)')
         .eq('activo', true)
         .order('primer_apellido', { ascending: true })
         .order('nombre', { ascending: true })
         .limit(50);
 
-      if (termino && termino.trim()) {
-        query = query.or(`nombre.ilike.%${termino}%,primer_apellido.ilike.%${termino}%,segundo_apellido.ilike.%${termino}%,cedula.ilike.%${termino}%`);
+      // Búsqueda por nombre (la cédula está en una tabla solo admin)
+      const limpio = (termino || '').replace(/[,()*%\\]/g, ' ').trim();
+      if (limpio) {
+        query = query.or(`nombre.ilike.%${limpio}%,primer_apellido.ilike.%${limpio}%,segundo_apellido.ilike.%${limpio}%`);
       }
 
       const { data, error } = await query;
 
       if (error) {
-        addToast('Error al buscar trabajadores: ' + error.message, { type: 'error' });
+        addToast('Error al buscar trabajadores', { type: 'error' });
         setTrabajadores([]);
         return;
       }
@@ -132,8 +134,8 @@ export default function TabOperador({ maquinaria, onUpdate, isAdmin = false }) {
                 <p className="text-sm text-gray-500">
                   {operador.cargo?.nombre || operador.cargo_legacy || 'Sin cargo'}
                 </p>
-                {operador.cedula && (
-                  <p className="text-sm font-mono text-gray-400 mt-1">CC {operador.cedula}</p>
+                {cedulaDe(operador) && (
+                  <p className="text-sm font-mono text-gray-400 mt-1">CC {cedulaDe(operador)}</p>
                 )}
                 {maquinaria.operador_asignado_desde && (
                   <p className="text-xs text-gray-400 mt-2 flex items-center gap-1">
@@ -217,7 +219,7 @@ export default function TabOperador({ maquinaria, onUpdate, isAdmin = false }) {
                         <p className="text-sm font-medium text-gray-900">{getNombreCompleto(t)}</p>
                         <p className="text-xs text-gray-500">
                           {t.cargo?.nombre || t.cargo_legacy || 'Sin cargo'}
-                          {t.cedula && ` · CC ${t.cedula}`}
+                          {cedulaDe(t) && ` · CC ${cedulaDe(t)}`}
                         </p>
                       </div>
                       {asignando ? (

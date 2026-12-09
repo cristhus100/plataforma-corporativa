@@ -32,7 +32,8 @@ import {
   X,
   History,
 } from 'lucide-react';
-import { useToast } from '@/context/ToastContext';
+import { useToast } from '@/context/ToastContext';
+import { cedulaDe } from '@/lib/utils/trabajador';
 
 export default function DetalleAsignacionPage() {
   const params = useParams();
@@ -178,7 +179,7 @@ export default function DetalleAsignacionPage() {
           <div>
             <h1 className="text-2xl font-bold text-gray-900">{nombreEmpleado}</h1>
             <p className="text-gray-500">
-              CC {asignacion.trabajador?.cedula || 'N/A'}
+              CC {cedulaDe(asignacion.trabajador) || 'N/A'}
             </p>
           </div>
         </div>
@@ -263,7 +264,7 @@ export default function DetalleAsignacionPage() {
                 </div>
                 <div>
                   <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Cédula</label>
-                  <p className="text-sm text-gray-900 mt-1">{asignacion.trabajador?.cedula || 'N/A'}</p>
+                  <p className="text-sm text-gray-900 mt-1">{cedulaDe(asignacion.trabajador) || 'N/A'}</p>
                 </div>
                 <div>
                   <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Fecha Inicio</label>

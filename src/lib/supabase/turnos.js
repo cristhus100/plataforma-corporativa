@@ -64,7 +64,7 @@ export async function getEmpleadosActivos() {
   const supabase = createClient();
   const { data, error } = await supabase
     .from('trabajadores')
-    .select('id, nombre, primer_apellido, segundo_apellido, cedula, cargo:cargos(id, nombre), estado, activo, frente_trabajo_id')
+    .select('id, nombre, primer_apellido, segundo_apellido, trabajadores_privado(cedula), cargo:cargos(id, nombre), estado, activo, frente_trabajo_id')
     .eq('estado', 'activo')
     .eq('activo', true)
     .order('primer_apellido', { ascending: true });
@@ -83,7 +83,7 @@ export async function getEmpleadosSantaRosa() {
 
   const { data, error } = await supabase
     .from('trabajadores')
-    .select('id, nombre, primer_apellido, segundo_apellido, cedula, cargo:cargos(id, nombre), estado, activo')
+    .select('id, nombre, primer_apellido, segundo_apellido, trabajadores_privado(cedula), cargo:cargos(id, nombre), estado, activo')
     .eq('frente_trabajo_id', frenteId)
     .eq('activo', true)
     .order('primer_apellido', { ascending: true });
@@ -108,7 +108,7 @@ export async function getAsignacionesTurno(options = {}) {
     .from('asignaciones_turno')
     .select(`
       *,
-      trabajador:trabajadores!trabajador_id(id, nombre, primer_apellido, segundo_apellido, cedula, cargo:cargos(id, nombre)),
+      trabajador:trabajadores!trabajador_id(id, nombre, primer_apellido, segundo_apellido, trabajadores_privado(cedula), cargo:cargos(id, nombre)),
       tipo_turno:tipos_turno!tipo_turno_id(*),
       frente:frentes_trabajo!frente_trabajo_id(id, codigo, nombre)
     `)
@@ -139,7 +139,7 @@ export async function getAsignacionTurnoById(id) {
     .from('asignaciones_turno')
     .select(`
       *,
-      trabajador:trabajadores!trabajador_id(*, cargo:cargos(id, nombre)),
+      trabajador:trabajadores!trabajador_id(*, trabajadores_privado(cedula), cargo:cargos(id, nombre)),
       tipo_turno:tipos_turno!tipo_turno_id(*),
       frente:frentes_trabajo!frente_trabajo_id(id, codigo, nombre)
     `)
@@ -251,7 +251,7 @@ export async function getAsistenciaPorFecha(fecha, options = {}) {
     .from('registro_asistencia_turno')
     .select(`
       *,
-      trabajador:trabajadores!trabajador_id(id, nombre, primer_apellido, segundo_apellido, cedula),
+      trabajador:trabajadores!trabajador_id(id, nombre, primer_apellido, segundo_apellido, trabajadores_privado(cedula)),
       tipo_turno:tipos_turno!tipo_turno_id(*),
       asignacion:asignaciones_turno!asignacion_turno_id(
         id,

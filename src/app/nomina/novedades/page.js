@@ -12,7 +12,8 @@ import {
   CircleCheck, CircleX, Filter, X,
 } from 'lucide-react';
 import { exportarExcel } from '@/lib/utils/exportar'
-import { useToast } from '@/context/ToastContext';
+import { useToast } from '@/context/ToastContext';
+import { cedulaDe } from '@/lib/utils/trabajador';
 
 const ESTADO_BADGES = {
   pendiente: { badge: 'border-yellow-300 bg-yellow-50 text-yellow-700', dot: 'bg-yellow-500', label: 'Pendiente' },
@@ -64,13 +65,13 @@ export default function NovedadesPage() {
       setError(null);
 
       const [trabRes, tiposRes, novRes] = await Promise.all([
-        supabase.from('trabajadores').select('id, nombre, primer_apellido, cedula').eq('activo', true).order('primer_apellido'),
+        supabase.from('trabajadores').select('id, nombre, primer_apellido, trabajadores_privado(cedula)').eq('activo', true).order('primer_apellido'),
         supabase.from('tipo_novedades').select('*').eq('activo', true).order('nombre'),
         supabase
           .from('novedades_nomina')
           .select(`
             *,
-            trabajador:trabajador_id(id, nombre, primer_apellido, cedula),
+            trabajador:trabajador_id(id, nombre, primer_apellido, trabajadores_privado(cedula)),
             tipo_novedad:tipo_novedad_id(id, codigo, nombre, tipo)
           `)
           .eq('activo', true)
@@ -258,7 +259,7 @@ export default function NovedadesPage() {
                 <option value="">Seleccionar...</option>
                 {trabajadores.map((t) => (
                   <option key={t.id} value={t.id}>
-                    {t.nombre} {t.primer_apellido} ({t.cedula})
+                    {t.nombre} {t.primer_apellido} ({cedulaDe(t)})
                   </option>
                 ))}
               </select>

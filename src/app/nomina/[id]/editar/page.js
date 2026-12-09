@@ -10,7 +10,8 @@ import { useRole } from '@/context/RoleContext';
 import { formatCOP } from '@/lib/utils/nomina';
 import { useToast } from '@/context/ToastContext';
 import { actualizarNomina } from '@/actions/registros';
-import { Loader2, AlertTriangle, ArrowLeft, Save } from 'lucide-react';
+import { Loader2, AlertTriangle, ArrowLeft, Save } from 'lucide-react';
+import { cedulaDe } from '@/lib/utils/trabajador';
 
 export default function EditarNominasPage() {
   const params = useParams();
@@ -48,7 +49,7 @@ export default function EditarNominasPage() {
         .from('nominas')
         .select(`
           *,
-          trabajador:trabajador_id(id, nombre, primer_apellido, cedula)
+          trabajador:trabajador_id(id, nombre, primer_apellido, trabajadores_privado(cedula))
         `)
         .eq('periodo_nomina_id', periodoId)
         .order('trabajador_id');
@@ -217,7 +218,7 @@ export default function EditarNominasPage() {
                 const nombre = t ? `${t.nombre || ''} ${t.primer_apellido || ''}`.trim() : '—';
                 return (
                   <option key={n.id} value={n.id}>
-                    {nombre} ({t?.cedula || '—'})
+                    {nombre} ({cedulaDe(t) || '—'})
                   </option>
                 );
               })}

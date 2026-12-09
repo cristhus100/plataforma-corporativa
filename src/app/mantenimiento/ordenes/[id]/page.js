@@ -24,7 +24,8 @@ import {
   getEstadoProgramacion,
 } from '@/lib/utils/ordenes_mantenimiento';
 import { cambiarEstadoOrdenMantenimiento } from '@/actions';
-import { useToast } from '@/context/ToastContext';
+import { useToast } from '@/context/ToastContext';
+import { cedulaDe } from '@/lib/utils/trabajador';
 
 const TABS = [
   { id: 'general', label: 'Información General', icon: '📋' },
@@ -54,7 +55,7 @@ export default function OrdenDetallePage() {
           maquinaria:maquinaria!maquinaria_id(id, codigo_interno, nombre, marca, modelo, placa),
           vehiculo:vehiculos!vehiculo_id(id, nombre, placa, marca, modelo),
           frente_trabajo:frentes_trabajo!frente_trabajo_id(id, codigo, nombre),
-          responsable:trabajadores!responsable_id(id, nombre, primer_apellido, cedula, telefono)
+          responsable:trabajadores!responsable_id(id, nombre, primer_apellido, trabajadores_privado(cedula, telefono))
         `)
         .eq('id', params.id)
         .single();
@@ -347,11 +348,11 @@ function TabGeneral({ orden, progEstado }) {
               ? `${orden.responsable.nombre} ${orden.responsable.primer_apellido}`
               : 'Sin asignar'
           } />
-          {orden.responsable?.cedula && (
-            <InfoRow label="Cédula Responsable" value={orden.responsable.cedula} />
+          {cedulaDe(orden.responsable) && (
+            <InfoRow label="Cédula Responsable" value={cedulaDe(orden.responsable)} />
           )}
-          {orden.responsable?.telefono && (
-            <InfoRow label="Teléfono Responsable" value={orden.responsable.telefono} />
+          {orden.responsable?.trabajadores_privado?.telefono && (
+            <InfoRow label="Teléfono Responsable" value={orden.responsable.trabajadores_privado.telefono} />
           )}
           <InfoRow label="Frente de Trabajo" value={
             orden.frente_trabajo

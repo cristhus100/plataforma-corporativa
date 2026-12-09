@@ -14,7 +14,7 @@ export async function getFrentesTrabajo() {
     .from('frentes_trabajo')
     .select(`
       *,
-      responsable:trabajadores!responsable_id(id, nombre, primer_apellido, cedula)
+      responsable:trabajadores!responsable_id(id, nombre, primer_apellido, trabajadores_privado(cedula))
     `)
     .eq('activo', true)
     .order('nombre', { ascending: true });
@@ -34,7 +34,7 @@ export async function getFrenteById(frenteId) {
     .from('frentes_trabajo')
     .select(`
       *,
-      responsable:trabajadores!responsable_id(id, nombre, primer_apellido, cedula, cargo:cargos(nombre))
+      responsable:trabajadores!responsable_id(id, nombre, primer_apellido, trabajadores_privado(cedula), cargo:cargos(nombre))
     `)
     .eq('id', frenteId)
     .single();
@@ -57,7 +57,7 @@ export async function getEmpleadosConDocumentos(frenteId) {
       nombre,
       primer_apellido,
       segundo_apellido,
-      cedula,
+      trabajadores_privado(cedula),
       cargo:cargos(id, nombre),
       departamento_area:departamentos(id, nombre),
       activo,

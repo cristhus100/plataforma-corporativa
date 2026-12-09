@@ -8,7 +8,8 @@ import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
 import { formatCOP, getTipoContratoLabel } from '@/lib/utils/nomina';
 import { Printer, Loader2, AlertTriangle, ArrowLeft, CircleCheck } from 'lucide-react';
-import { useToast } from '@/context/ToastContext';
+import { useToast } from '@/context/ToastContext';
+import { cedulaDe } from '@/lib/utils/trabajador';
 
 export default function ReciboPage() {
   const { addToast } = useToast();
@@ -30,7 +31,7 @@ export default function ReciboPage() {
         .from('nominas')
         .select(`
           *,
-          trabajador:trabajador_id(*, cargo:cargos(nombre)),
+          trabajador:trabajador_id(*, trabajadores_privado(cedula, tipo_contrato), cargo:cargos(nombre)),
           periodo:periodo_nomina_id(*)
         `)
         .eq('id', nominaId)
@@ -160,7 +161,7 @@ export default function ReciboPage() {
             </div>
             <div className="flex justify-between">
               <span className="text-gray-500">C&eacute;dula:</span>
-              <span className="font-medium text-gray-900 text-right">{t?.cedula || '—'}</span>
+              <span className="font-medium text-gray-900 text-right">{cedulaDe(t) || '—'}</span>
             </div>
             <div className="flex justify-between">
               <span className="text-gray-500">Cargo:</span>
@@ -168,7 +169,7 @@ export default function ReciboPage() {
             </div>
             <div className="flex justify-between">
               <span className="text-gray-500">Tipo Contrato:</span>
-              <span className="font-medium text-gray-900 text-right">{getTipoContratoLabel(t?.tipo_contrato)}</span>
+              <span className="font-medium text-gray-900 text-right">{getTipoContratoLabel(t?.trabajadores_privado?.tipo_contrato ?? t?.tipo_contrato)}</span>
             </div>
             <div className="flex justify-between">
               <span className="text-gray-500">Salario Base:</span>

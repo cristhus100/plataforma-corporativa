@@ -14,7 +14,7 @@ import { verificarAdmin, formatearError, validate } from './helpers'
 import { z } from 'zod'
 import { hoyColombia } from '@/lib/utils/fecha'
 import { trabajadorSchema } from '@/lib/validaciones/trabajador'
-import { guardarSalario, guardarDatosBancarios } from '@/lib/utils/trabajador'
+import { guardarSalario, guardarDatosBancarios, guardarDatosPrivados, separarPrivados } from '@/lib/utils/trabajador'
 import { ocultarDatosSensibles } from '@/lib/utils/historial'
 import { maquinariaSchema } from '@/lib/validaciones/maquinaria'
 import { vehiculoSchema } from '@/lib/validaciones/vehiculo'
@@ -34,22 +34,31 @@ export async function crearTrabajador(formData) {
 
     const validacion = await validate(trabajadorSchema, formData)
     if (!validacion.success) throw new Error(validacion.error)
-    // Salario y datos bancarios viven en tablas solo admin, no en trabajadores
-    const { salario, banco, tipo_cuenta, numero_cuenta, ...resto } = validacion.data
-    const datos = {
-      ...resto,
-      tipo_documento: resto.tipo_documento || 'CC',
-      activo: true,
-    }
+    // Salario, datos bancarios y datos personales viven en tablas solo admin
+    const { salario, banco, tipo_cuenta, numero_cuenta, ...todo } = validacion.data
+    const { privados, resto } = separarPrivados(todo)
+    privados.tipo_documento = privados.tipo_documento || 'CC'
+
+    // La cédula es única: se avisa antes de crear nada
+    const { data: existente } = await supabase
+      .from('trabajadores_privado').select('trabajador_id').eq('cedula', privados.cedula).maybeSingle()
+    if (existente) throw new Error('Ya existe un trabajador con esa cédula')
 
     const { data, error } = await supabase
       .from('trabajadores')
-      .insert([datos])
-      .select()
+      .insert([{ ...resto, activo: true }])
+      .select('id')
       .single()
 
     if (error) throw error
 
+    try {
+      await guardarDatosPrivados(supabase, data.id, privados)
+    } catch (errPriv) {
+      // Sin datos personales el registro queda incompleto: se deshace
+      await supabase.from('trabajadores').delete().eq('id', data.id)
+      throw errPriv
+    }
     await guardarSalario(supabase, data.id, salario)
     await guardarDatosBancarios(supabase, data.id, { banco, tipo_cuenta, numero_cuenta })
 
@@ -69,22 +78,24 @@ export async function actualizarTrabajador(id, formData, opciones = {}) {
 
     const validacion = await validate(trabajadorSchema, formData)
     if (!validacion.success) throw new Error(validacion.error)
-    const { salario, banco, tipo_cuenta, numero_cuenta, ...datos } = validacion.data
+    const { salario, banco, tipo_cuenta, numero_cuenta, ...todo } = validacion.data
     // undefined = no enviado (no se toca); null = vaciar el campo
-    Object.keys(datos).forEach(k => { if (datos[k] === undefined) delete datos[k] })
+    Object.keys(todo).forEach(k => { if (todo[k] === undefined) delete todo[k] })
+    const { privados, resto: datos } = separarPrivados(todo)
 
-    const { error } = await supabase
-      .from('trabajadores')
-      .update(datos)
-      .eq('id', id)
+    if (Object.keys(datos).length > 0) {
+      const { error } = await supabase
+        .from('trabajadores')
+        .update(datos)
+        .eq('id', id)
+      if (error) throw error
+    }
 
-    if (error) throw error
-
+    await guardarDatosPrivados(supabase, id, privados)
     await guardarSalario(supabase, id, salario)
     await guardarDatosBancarios(supabase, id, { banco, tipo_cuenta, numero_cuenta })
 
-    // Historial de cambios: lo ve cualquier usuario con sesión, así que
-    // nunca debe llevar salario ni datos bancarios (se ocultan también aquí)
+    // Historial de cambios (solo admin): igual no guarda salario ni banco
     const descripcion = typeof opciones.descripcionHistorial === 'string'
       ? ocultarDatosSensibles(opciones.descripcionHistorial).trim().slice(0, 2000)
       : ''

@@ -14,7 +14,8 @@ import {
 } from '@/lib/supabase/turnos';
 import { getNombreCompleto, TURNOS } from '@/lib/utils/turnos';
 import { ArrowLeft, Save, AlertCircle, Check } from 'lucide-react';
-import { useToast } from '@/context/ToastContext';
+import { useToast } from '@/context/ToastContext';
+import { cedulaDe } from '@/lib/utils/trabajador';
 
 export default function EditarAsignacionPage() {
   const params = useParams();
@@ -53,7 +54,7 @@ export default function EditarAsignacionPage() {
 
         setTiposTurno(tipos);
         setTrabajadorNombre(getNombreCompleto(asig.trabajador));
-        setTrabajadorCedula(asig.trabajador?.cedula || '');
+        setTrabajadorCedula(cedulaDe(asig.trabajador) || '');
         setFormData({
           tipo_turno_id: String(asig.tipo_turno_id),
           fecha_inicio: asig.fecha_inicio,

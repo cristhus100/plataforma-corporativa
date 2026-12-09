@@ -110,7 +110,7 @@ export default function NominaPage() {
             deduccion_salud, deduccion_pension, deduccion_fondo_solidaridad,
             embargos, libranzas, otras_deducciones,
             pagado, fecha_pago, created_at,
-            trabajador:trabajador_id(id, nombre, primer_apellido, cedula),
+            trabajador:trabajador_id(id, nombre, primer_apellido, trabajadores_privado(cedula)),
             periodo:periodo_nomina_id(id, codigo, nombre)
           `)
           .order('created_at', { ascending: false })

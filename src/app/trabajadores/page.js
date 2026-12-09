@@ -10,7 +10,7 @@ import StatsCard from '@/components/ui/StatsCard';
 import Pagination from '@/components/ui/Pagination';
 import { TableSkeleton } from '@/components/ui/LoadingSkeleton';
 import usePaginacion from '@/hooks/usePaginacion';
-import { getNombreCompleto, getEstadoTrabajador } from '@/lib/utils/trabajador';
+import { getNombreCompleto, getEstadoTrabajador, cedulaDe } from '@/lib/utils/trabajador';
 import { useRole } from '@/context/RoleContext';
 import { exportarExcel } from '@/lib/utils/exportar';
 import {
@@ -24,6 +24,44 @@ import {
   FileDown,
 } from 'lucide-react';
 
+// La cédula está en trabajadores_privado (solo admin). Si se busca por número,
+// se filtra con !inner sobre esa tabla; si no, por nombre y apellidos.
+function construirConsulta(supabase, base, { search, filtros }) {
+  const termino = (search || '').trim();
+  const porCedula = /^\d{3,}$/.test(termino);
+  let query = supabase
+    .from('trabajadores')
+    .select(`${base}, trabajadores_privado${porCedula ? '!inner' : ''}(cedula)`, { count: 'exact' });
+
+  if (filtros?.estado === 'activo') {
+    query = query.eq('activo', true);
+  } else if (filtros?.estado === 'inactivo') {
+    query = query.eq('activo', false);
+  } else if (['vacaciones', 'incapacidad', 'retirado'].includes(filtros?.estado)) {
+    query = query.eq('estado', filtros.estado);
+  }
+  if (filtros?.departamento) {
+    query = query.eq('departamento_id', filtros.departamento);
+  }
+  if (porCedula) {
+    query = query.ilike('trabajadores_privado.cedula', `%${termino}%`);
+  } else if (termino) {
+    // Quita caracteres que rompen la sintaxis del filtro .or() de PostgREST
+    const limpio = termino.replace(/[,()*%\\]/g, ' ').trim();
+    if (limpio) {
+      const term = `%${limpio}%`;
+      query = query.or(`nombre.ilike.${term},primer_apellido.ilike.${term},segundo_apellido.ilike.${term}`);
+    }
+  }
+  return query.order('primer_apellido', { ascending: true });
+}
+
+const SELECT_LISTA = `
+  *,
+  cargo:cargos(id, nombre),
+  departamento_area:departamentos(id, nombre),
+  frente_trabajo:frentes_trabajo!frente_trabajo_id(id, codigo, nombre)
+`;
 export default function TrabajadoresPage() {
   const supabase = createClient();
   const { isAdmin } = useRole();
@@ -51,36 +89,7 @@ export default function TrabajadoresPage() {
 
   // FetchFn con paginación server-side
   const fetchFn = useCallback(async ({ page, limit, search, filtros }) => {
-    let query = supabase
-      .from('trabajadores')
-      .select(`
-        *,
-        cargo:cargos(id, nombre),
-        departamento_area:departamentos(id, nombre),
-        frente_trabajo:frentes_trabajo!frente_trabajo_id(id, codigo, nombre)
-      `, { count: 'exact' });
-
-    // Filtros desde el servidor
-    if (filtros?.estado === 'activo') {
-      query = query.eq('activo', true);
-    } else if (filtros?.estado === 'inactivo') {
-      query = query.eq('activo', false);
-    } else if (['vacaciones', 'incapacidad', 'retirado'].includes(filtros?.estado)) {
-      query = query.eq('estado', filtros.estado);
-    }
-
-    if (filtros?.departamento) {
-      query = query.eq('departamento_id', filtros.departamento);
-    }
-
-    if (search) {
-      const term = `%${search}%`;
-      query = query.or(
-        `primer_nombre.ilike.${term},segundo_nombre.ilike.${term},primer_apellido.ilike.${term},segundo_apellido.ilike.${term},cedula.ilike.${term}`
-      );
-    }
-
-    query = query.order('primer_apellido', { ascending: true });
+    const query = construirConsulta(supabase, SELECT_LISTA, { search, filtros });
     return fetchPaginated(query, page, limit);
   }, [supabase]);
 
@@ -97,32 +106,7 @@ export default function TrabajadoresPage() {
     const { default: autoTable } = await import('jspdf-autotable');
 
     // Exporta TODOS los registros filtrados
-    let query = supabase
-      .from('trabajadores')
-      .select(`
-        *,
-        cargo:cargos(id, nombre),
-        departamento_area:departamentos(id, nombre)
-      `);
-
-    if (paginacion.filtros?.estado === 'activo') {
-      query = query.eq('activo', true);
-    } else if (paginacion.filtros?.estado === 'inactivo') {
-      query = query.eq('activo', false);
-    } else if (['vacaciones', 'incapacidad', 'retirado'].includes(paginacion.filtros?.estado)) {
-      query = query.eq('estado', paginacion.filtros.estado);
-    }
-    if (paginacion.filtros?.departamento) {
-      query = query.eq('departamento_id', paginacion.filtros.departamento);
-    }
-    if (paginacion.search) {
-      const term = `%${paginacion.search}%`;
-      query = query.or(
-        `primer_nombre.ilike.${term},segundo_nombre.ilike.${term},primer_apellido.ilike.${term},segundo_apellido.ilike.${term},cedula.ilike.${term}`
-      );
-    }
-
-    const { data } = await query.order('primer_apellido', { ascending: true });
+    const { data } = await construirConsulta(supabase, SELECT_LISTA, { search: paginacion.search, filtros: paginacion.filtros });
     const exportData = data || [];
 
     const doc = new jsPDF({ orientation: 'landscape' });
@@ -133,9 +117,10 @@ export default function TrabajadoresPage() {
 
     autoTable(doc, {
       startY: 28,
-      head: [['Cédula', 'Nombre Completo', 'Cargo', 'Departamento', 'Estado']],
+      // La cédula solo se exporta para admin
+      head: [[...(isAdmin ? ['Cédula'] : []), 'Nombre Completo', 'Cargo', 'Departamento', 'Estado']],
       body: exportData.map((t) => [
-        t.cedula || '',
+        ...(isAdmin ? [cedulaDe(t) || ''] : []),
         getNombreCompleto(t),
         t.cargo?.nombre || t.cargo_legacy || '',
         t.departamento_area?.nombre || t.departamento_legacy || '',
@@ -150,7 +135,7 @@ export default function TrabajadoresPage() {
 
   async function exportarExcelFn() {
     const columns = [
-      { key: 'cedula', label: 'Cedula' },
+      ...(isAdmin ? [{ key: 'cedula', label: 'Cedula', formatter: (v, item) => cedulaDe(item) || '' }] : []),
       { key: 'nombre_completo', label: 'Nombre Completo', formatter: (v, item) => getNombreCompleto(item) },
       { key: 'cargo_nombre', label: 'Cargo', formatter: (v, item) => item.cargo?.nombre || '' },
       { key: 'departamento_nombre', label: 'Departamento', formatter: (v, item) => item.departamento_area?.nombre || '' },
@@ -306,7 +291,7 @@ export default function TrabajadoresPage() {
             <table className="min-w-full divide-y divide-gray-200">
               <thead className="bg-gray-50">
                 <tr>
-                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-600">Cédula</th>
+                  {isAdmin && <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-600">Cédula</th>}
                   <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-600">Nombre Completo</th>
                   <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-600">Cargo</th>
                   <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-600">Departamento</th>
@@ -318,9 +303,11 @@ export default function TrabajadoresPage() {
               <tbody className="divide-y divide-gray-200 bg-white">
                 {paginacion.data.map((t) => (
                   <tr key={t.id} className="hover:bg-gray-50 transition">
+                    {isAdmin && (
                     <td className="px-4 py-3 text-sm font-mono font-semibold text-gray-900">
-                      <Link href={`/trabajadores/${t.id}`} className="hover:text-blue-600 transition">{t.cedula || '—'}</Link>
+                      <Link href={`/trabajadores/${t.id}`} className="hover:text-blue-600 transition">{cedulaDe(t) || '—'}</Link>
                     </td>
+                    )}
                     <td className="px-4 py-3 text-sm font-medium text-gray-900">
                       <Link href={`/trabajadores/${t.id}`} className="hover:text-blue-600 transition">{getNombreCompleto(t)}</Link>
                     </td>

@@ -15,7 +15,8 @@ import {
   AlertTriangle, Ban, CircleCheck, CircleX,
   ChevronDown, ChevronRight, Download, Printer,
 } from 'lucide-react';
-import { useToast } from '@/context/ToastContext';
+import { useToast } from '@/context/ToastContext';
+import { cedulaDe } from '@/lib/utils/trabajador';
 
 const TIPO_LABELS = {
   semanal: 'Semanal', decadual: 'Decadual', quincenal: 'Quincenal', mensual: 'Mensual',
@@ -100,7 +101,7 @@ export default function DetallePeriodoPage() {
         .from('nominas')
         .select(`
           *,
-          trabajador:trabajador_id(id, nombre, primer_apellido, cedula, cargo:cargos(nombre))
+          trabajador:trabajador_id(id, nombre, primer_apellido, trabajadores_privado(cedula), cargo:cargos(nombre))
         `)
         .eq('periodo_nomina_id', periodoId)
         .order('trabajador_id');
@@ -344,7 +345,7 @@ export default function DetallePeriodoPage() {
                         </button>
                       </td>
                       <td className="px-4 py-3 text-sm font-medium text-gray-900">{nombre}</td>
-                      <td className="px-4 py-3 text-sm font-mono text-gray-700">{t?.cedula || '—'}</td>
+                      <td className="px-4 py-3 text-sm font-mono text-gray-700">{cedulaDe(t) || '—'}</td>
                       <td className="px-4 py-3 text-sm text-gray-700">{t?.cargo?.nombre || '—'}</td>
                       <td className="px-4 py-3 text-sm text-right text-gray-700">{formatCOP(n.salario_base)}</td>
                       <td className="px-4 py-3 text-sm text-right text-gray-700">{formatCOP(n.sueldo_basico)}</td>

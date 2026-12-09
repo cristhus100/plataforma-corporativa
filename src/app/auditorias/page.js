@@ -2,6 +2,7 @@
 
 export const dynamic = 'force-dynamic';
 
+import { cedulaDe } from '@/lib/utils/trabajador';
 import { useState, useEffect, useRef } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { useRole } from '@/context/RoleContext';
@@ -132,7 +133,7 @@ function TablaEmpleados({ empleados }) {
                   <p className="text-sm font-medium text-gray-900 truncate">
                     {emp.nombre} {emp.primer_apellido} {emp.segundo_apellido || ''}
                   </p>
-                  <p className="text-xs text-gray-500">{emp.cedula || '—'} · {emp.cargo?.nombre || '—'}</p>
+                  <p className="text-xs text-gray-500">{cedulaDe(emp) || '—'} · {emp.cargo?.nombre || '—'}</p>
                 </div>
               </div>
               <div className="flex items-center gap-4 flex-shrink-0">

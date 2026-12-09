@@ -8,7 +8,7 @@ import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
 import { useRole } from '@/context/RoleContext';
 import { useToast } from '@/context/ToastContext';
-import { extraerSalario, extraerBancario } from '@/lib/utils/trabajador';
+import { extraerSalario, extraerBancario, aplanarPrivado, SELECT_PRIVADO } from '@/lib/utils/trabajador';
 import { actualizarTrabajador } from '@/actions';
 
 export default function EditarTrabajadorPage() {
@@ -92,13 +92,15 @@ export default function EditarTrabajadorPage() {
         )
         setFrentes(soloSantaRosa);
 
-        const { data, error } = await supabase
+        const { data: fila, error } = await supabase
           .from('trabajadores')
-          .select('*, cargo:cargos(id, nombre), departamento_area:departamentos(id, nombre), trabajadores_salario(salario), trabajadores_bancario(banco, tipo_cuenta, numero_cuenta)')
+          .select(`*, cargo:cargos(id, nombre), departamento_area:departamentos(id, nombre), trabajadores_salario(salario), trabajadores_bancario(banco, tipo_cuenta, numero_cuenta), ${SELECT_PRIVADO}`)
           .eq('id', trabajadorId)
           .single();
 
         if (error) throw error;
+        // Datos personales en trabajadores_privado (solo admin)
+        const data = aplanarPrivado(fila);
 
         if (data) {
           // Determinar cargo_id: primero el FK, si no, buscar por nombre en catálogo

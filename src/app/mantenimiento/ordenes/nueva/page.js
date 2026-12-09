@@ -9,7 +9,8 @@ import { createClient } from '@/lib/supabase/client'
 import { useRole } from '@/context/RoleContext'
 import { crearOrdenMantenimiento } from '@/actions'
 import { useToast } from '@/context/ToastContext'
-import { hoyColombia, sumarDias } from '@/lib/utils/fecha'
+import { hoyColombia, sumarDias } from '@/lib/utils/fecha'
+import { cedulaDe } from '@/lib/utils/trabajador';
 
 export default function NuevaOrdenPage() {
   const supabase = createClient()
@@ -90,7 +91,7 @@ export default function NuevaOrdenPage() {
       supabase.from('maquinaria').select('id, codigo_interno, nombre, horometro_actual, frente_trabajo_id').eq('activo', true).order('codigo_interno'),
       supabase.from('vehiculos').select('id, nombre, placa, frente_trabajo_id').eq('activo', true).order('nombre'),
       supabase.from('frentes_trabajo').select('id, codigo, nombre').eq('activo', true).order('nombre'),
-      supabase.from('trabajadores').select('id, cedula, nombre, primer_apellido').eq('activo', true).order('primer_apellido'),
+      supabase.from('trabajadores').select('id, trabajadores_privado(cedula), nombre, primer_apellido').eq('activo', true).order('primer_apellido'),
     ]);
 
     if (!maqRes.error) setMaquinaria(maqRes.data || []);
@@ -327,7 +328,7 @@ export default function NuevaOrdenPage() {
                 <option value="">Sin asignar</option>
                 {trabajadores.map((t) => (
                   <option key={t.id} value={t.id}>
-                    {t.nombre} {t.primer_apellido} ({t.cedula})
+                    {t.nombre} {t.primer_apellido} ({cedulaDe(t)})
                   </option>
                 ))}
               </select>

@@ -6,17 +6,18 @@ import { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
-import { getNombreCompleto, ESTADOS_TRABAJADOR, extraerSalario, extraerBancario } from '@/lib/utils/trabajador';
+import { getNombreCompleto, ESTADOS_TRABAJADOR, extraerSalario, extraerBancario, aplanarPrivado, SELECT_PRIVADO } from '@/lib/utils/trabajador';
 import { useRole } from '@/context/RoleContext';
 import TabDocumentos from './components/TabDocumentos';
 import { useToast } from '@/context/ToastContext';
 import { eliminarTrabajador } from '@/actions';
 
+// Documentos e historial: solo admin (datos personales)
 const TABS = [
   { id: 'informacion', label: 'Información Personal' },
   { id: 'laboral', label: 'Información Laboral' },
-  { id: 'documentos', label: 'Documentos' },
-  { id: 'historial', label: 'Historial' },
+  { id: 'documentos', label: 'Documentos', soloAdmin: true },
+  { id: 'historial', label: 'Historial', soloAdmin: true },
 ];
 
 export default function DetalleTrabajadorPage() {
@@ -49,15 +50,16 @@ export default function DetalleTrabajadorPage() {
           departamento_area:departamentos(id, nombre),
           frente_trabajo:frentes_trabajo!frente_trabajo_id(id, codigo, nombre),
           trabajadores_salario(salario),
-          trabajadores_bancario(banco, tipo_cuenta, numero_cuenta)
+          trabajadores_bancario(banco, tipo_cuenta, numero_cuenta),
+          ${SELECT_PRIVADO}
         `)
         .eq('id', trabajadorId)
         .single();
 
       if (error) throw error;
-      // trabajadores_salario y trabajadores_bancario solo devuelven datos a admin (RLS)
+      // Salario, banco y datos personales solo llegan a un admin (RLS); al usuario le llegan en null
       const { trabajadores_salario, trabajadores_bancario, ...resto } = data;
-      setTrabajador({ ...resto, ...extraerBancario(trabajadores_bancario), salario: extraerSalario(trabajadores_salario) });
+      setTrabajador({ ...aplanarPrivado(resto), ...extraerBancario(trabajadores_bancario), salario: extraerSalario(trabajadores_salario) });
     } catch (err) {
       console.error('Error cargando trabajador:', err);
       addToast('Error al cargar datos del trabajador', { type: 'error' })
@@ -289,12 +291,14 @@ export default function DetalleTrabajadorPage() {
                 Eliminar
               </button>
             )}
+            {isAdmin && (
             <Link
               href={`/trabajadores/${trabajadorId}/editar`}
               className="px-4 py-2 bg-gray-900 text-white rounded-lg hover:bg-gray-800 transition-colors text-sm font-medium inline-flex items-center gap-1.5"
             >
               Editar
             </Link>
+            )}
           </div>
         </div>
       </div>
@@ -303,7 +307,7 @@ export default function DetalleTrabajadorPage() {
       <div className="bg-white rounded-lg shadow-sm border border-gray-200">
         <div className="border-b border-gray-200 overflow-x-auto">
           <nav className="flex gap-1 px-4 min-w-max">
-            {TABS.map((tab) => (
+            {TABS.filter((tab) => !tab.soloAdmin || isAdmin).map((tab) => (
               <button
                 key={tab.id}
                 onClick={() => setTabActivo(tab.id)}
@@ -326,6 +330,7 @@ export default function DetalleTrabajadorPage() {
               edad={edad}
               formatearFecha={formatearFecha}
               nombreCompleto={nombreCompleto}
+              mostrarPrivado={isAdmin}
             />
           )}
 
@@ -341,11 +346,11 @@ export default function DetalleTrabajadorPage() {
             />
           )}
 
-          {tabActivo === 'documentos' && (
+          {isAdmin && tabActivo === 'documentos' && (
             <TabDocumentos trabajadorId={trabajadorId} isAdmin={isAdmin} />
           )}
 
-          {tabActivo === 'historial' && (
+          {isAdmin && tabActivo === 'historial' && (
             <TabHistorial trabajadorId={trabajadorId} />
           )}
         </div>
@@ -364,13 +369,13 @@ const InfoRow = ({ label, value }) => (
 // =====================================
 // TAB: Información Personal
 // =====================================
-function TabInformacion({ trabajador, edad, formatearFecha, nombreCompleto }) {
+function TabInformacion({ trabajador, edad, formatearFecha, nombreCompleto, mostrarPrivado }) {
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
       <div>
         <h3 className="text-lg font-semibold text-gray-900 mb-4">Datos Personales</h3>
         <dl>
-          <InfoRow label="Cédula" value={trabajador.cedula || trabajador.tipo_documento ? `${trabajador.tipo_documento || 'CC'} ${trabajador.cedula || ''}`.trim() : null} />
+          {mostrarPrivado && <InfoRow label="Cédula" value={trabajador.cedula || trabajador.tipo_documento ? `${trabajador.tipo_documento || 'CC'} ${trabajador.cedula || ''}`.trim() : null} />}
           <InfoRow label="Nombre Completo" value={nombreCompleto} />
           <InfoRow
             label="Fecha de Nacimiento"
@@ -380,12 +385,16 @@ function TabInformacion({ trabajador, edad, formatearFecha, nombreCompleto }) {
                 : null
             }
           />
+          {mostrarPrivado && (<>
           <InfoRow label="Género" value={trabajador.genero ? (trabajador.genero === 'M' ? 'Masculino' : trabajador.genero === 'F' ? 'Femenino' : trabajador.genero) : null} />
           <InfoRow label="Estado Civil" value={trabajador.estado_civil} />
           <InfoRow label="Tipo de Sangre" value={trabajador.rh || trabajador.tipo_sangre} />
+          </>)}
         </dl>
       </div>
 
+      {/* Contacto y emergencia: solo admin (tabla trabajadores_privado) */}
+      {mostrarPrivado && (
       <div>
         <h3 className="text-lg font-semibold text-gray-900 mb-4">Información de Contacto</h3>
         <dl>
@@ -403,6 +412,7 @@ function TabInformacion({ trabajador, edad, formatearFecha, nombreCompleto }) {
           <InfoRow label="Teléfono" value={trabajador.contacto_emergencia_telefono} />
         </dl>
       </div>
+      )}
     </div>
   );
 }
@@ -423,7 +433,7 @@ function TabLaboral({ trabajador, antiguedad, formatearFecha, formatearMoneda, c
               ? `${trabajador.frente_trabajo.codigo} — ${trabajador.frente_trabajo.nombre}`
               : 'Sin asignar'
           } />
-          <InfoRow label="Tipo de Contrato" value={trabajador.tipo_contrato} />
+          {mostrarSalario && <InfoRow label="Tipo de Contrato" value={trabajador.tipo_contrato} />}
           <InfoRow
             label="Fecha de Ingreso"
             value={
@@ -441,6 +451,7 @@ function TabLaboral({ trabajador, antiguedad, formatearFecha, formatearMoneda, c
         </dl>
       </div>
 
+      {mostrarSalario && (
       <div>
         <h3 className="text-lg font-semibold text-gray-900 mb-4">Seguridad Social</h3>
         <dl>
@@ -460,6 +471,7 @@ function TabLaboral({ trabajador, antiguedad, formatearFecha, formatearMoneda, c
         </dl>
         </>)}
       </div>
+      )}
     </div>
   );
 }

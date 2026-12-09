@@ -20,7 +20,8 @@ import {
   navegarSemana,
 } from '@/lib/utils/turnos';
 import { ChevronLeft, ChevronRight, Plus, Calendar, Clock, Users, Filter } from 'lucide-react';
-import { useToast } from '@/context/ToastContext';
+import { useToast } from '@/context/ToastContext';
+import { cedulaDe } from '@/lib/utils/trabajador';
 
 export default function TurnosPage() {
   const supabase = createClient();
@@ -332,7 +333,7 @@ export default function TurnosPage() {
                                   {nombre}
                                 </p>
                                 <p className="text-xs text-gray-500">
-                                  Cédula: {asignacion.trabajador?.cedula || 'N/A'}
+                                  Cédula: {cedulaDe(asignacion.trabajador) || 'N/A'}
                                 </p>
                               </div>
                             </div>

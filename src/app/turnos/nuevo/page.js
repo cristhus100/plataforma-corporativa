@@ -16,7 +16,8 @@ import { FormSkeleton } from '@/components/ui/LoadingSkeleton';
 import { crearAsignacionesTurno } from '@/actions';
 import { getNombreCompleto, TURNOS } from '@/lib/utils/turnos';
 import { Users, ArrowLeft, Plus, Trash2, AlertCircle, Check } from 'lucide-react';
-import { useToast } from '@/context/ToastContext';
+import { useToast } from '@/context/ToastContext';
+import { cedulaDe } from '@/lib/utils/trabajador';
 
 export default function NuevaAsignacionPage() {
   const router = useRouter();
@@ -315,7 +316,7 @@ export default function NuevaAsignacionPage() {
                       <option value="">Seleccionar...</option>
                       {empleados.map(emp => (
                         <option key={emp.id} value={emp.id}>
-                          {getNombreCompleto(emp)} — {emp.cedula}
+                          {getNombreCompleto(emp)} — {cedulaDe(emp)}
                         </option>
                       ))}
                     </select>
