@@ -1,1565 +1,767 @@
 <!DOCTYPE html>
 <html lang="es">
-
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Propuesta Comercial</title>
-  <style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap');
-
-    * {
-      margin: 0;
-      padding: 0;
-      box-sizing: border-box;
-    }
-
-    :root {
-      --yellow: #FFC107;
-      --yellow-dark: #E5A100;
-      --black: #1A1A1A;
-      --gray-900: #171717;
-      --gray-800: #2D2D2D;
-      --gray-700: #404040;
-      --gray-600: #525252;
-      --gray-500: #737373;
-      --gray-400: #A3A3A3;
-      --gray-300: #D4D4D4;
-      --gray-200: #E5E5E5;
-      --gray-100: #F2F2F2;
-      --gray-50: #FAFAFA;
-      --white: #FFFFFF;
-      --green: #059669;
-      --green-bg: #ECFDF5;
-    }
-
-    body {
-      font-family: 'Inter', -apple-system, system-ui, sans-serif;
-      background: var(--white);
-      color: var(--gray-900);
-      line-height: 1.6;
-      -webkit-font-smoothing: antialiased;
-    }
-
-    /* ═══════════════ COVER ═══════════════ */
-    .cover {
-      min-height: 100vh;
-      background: linear-gradient(160deg, #0F0F0F 0%, #1A1A1A 40%, #222222 100%);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 2rem;
-      position: relative;
-      overflow: hidden;
-    }
-
-    .cover::before {
-      content: '';
-      position: absolute;
-      inset: 0;
-      background:
-        radial-gradient(ellipse 80% 60% at 20% 50%, rgba(255, 193, 7, 0.06) 0%, transparent 70%),
-        radial-gradient(ellipse 60% 40% at 80% 30%, rgba(255, 193, 7, 0.03) 0%, transparent 60%);
-    }
-
-    .cover::after {
-      content: '';
-      position: absolute;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      height: 1px;
-      background: linear-gradient(90deg, transparent, rgba(255, 193, 7, 0.3), transparent);
-    }
-
-    .cover-content {
-      position: relative;
-      z-index: 1;
-      max-width: 880px;
-      text-align: center;
-      animation: fadeUp 0.9s ease-out;
-    }
-
-    @keyframes fadeUp {
-      from {
-        opacity: 0;
-        transform: translateY(40px);
-      }
-
-      to {
-        opacity: 1;
-        transform: translateY(0);
-      }
-    }
-
-    .cover-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.5rem;
-      background: rgba(255, 193, 7, 0.1);
-      color: var(--yellow);
-      padding: 0.45rem 1.25rem;
-      border-radius: 100px;
-      font-size: 0.8rem;
-      font-weight: 600;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      margin-bottom: 2rem;
-      border: 1px solid rgba(255, 193, 7, 0.2);
-    }
-
-    .cover h1 {
-      font-size: clamp(2.8rem, 6.5vw, 4.8rem);
-      font-weight: 900;
-      color: var(--white);
-      line-height: 1.05;
-      margin-bottom: 1.5rem;
-      letter-spacing: -0.04em;
-    }
-
-    .cover h1 span {
-      color: var(--yellow);
-    }
-
-    .cover p {
-      font-size: clamp(1.05rem, 1.8vw, 1.3rem);
-      color: var(--gray-400);
-      max-width: 620px;
-      margin: 0 auto 2.5rem;
-      line-height: 1.7;
-    }
-
-    .cover-meta {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 0.75rem 2.5rem;
-      color: var(--gray-500);
-      font-size: 0.85rem;
-    }
-
-    .cover-meta span {
-      display: flex;
-      align-items: center;
-      gap: 0.4rem;
-    }
-
-    .cover-meta strong {
-      color: var(--gray-300);
-      font-weight: 600;
-    }
-
-    /* ═══════════════ GENERAL ═══════════════ */
-    .section {
-      padding: 5.5rem 2rem;
-      max-width: 1100px;
-      margin: 0 auto;
-    }
-
-    .section-header {
-      margin-bottom: 3.5rem;
-      max-width: 720px;
-    }
-
-    .section-header.centered {
-      text-align: center;
-      margin-left: auto;
-      margin-right: auto;
-    }
-
-    .section-tag {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.4rem;
-      background: var(--yellow);
-      color: var(--black);
-      padding: 0.25rem 0.9rem;
-      border-radius: 100px;
-      font-size: 0.7rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.1em;
-      margin-bottom: 1rem;
-    }
-
-    .section h2 {
-      font-size: clamp(1.8rem, 3.5vw, 2.5rem);
-      font-weight: 800;
-      color: var(--black);
-      letter-spacing: -0.03em;
-      line-height: 1.2;
-    }
-
-    .section h2+p,
-    .section>p.sub {
-      color: var(--gray-500);
-      font-size: 1.05rem;
-      margin-top: 0.75rem;
-      line-height: 1.6;
-    }
-
-    .section-white {
-      background: var(--white);
-    }
-
-    .section-gray {
-      background: linear-gradient(180deg, var(--gray-50) 0%, var(--gray-100) 100%);
-    }
-
-    /* ═══════════════ RESUMEN ═══════════════ */
-    .resumen-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 1.25rem;
-    }
-
-    .resumen-card {
-      background: var(--white);
-      border: 1px solid var(--gray-200);
-      border-radius: 14px;
-      padding: 2rem;
-      text-align: center;
-      transition: all 0.25s ease;
-    }
-
-    .resumen-card:hover {
-      border-color: var(--yellow);
-      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.06);
-    }
-
-    .resumen-card .icon {
-      font-size: 2rem;
-      margin-bottom: 0.75rem;
-      display: block;
-    }
-
-    .resumen-card h3 {
-      font-size: 2.5rem;
-      font-weight: 900;
-      color: var(--black);
-      line-height: 1;
-    }
-
-    .resumen-card h3 small {
-      font-size: 1rem;
-      font-weight: 500;
-      color: var(--gray-400);
-    }
-
-    .resumen-card p {
-      color: var(--gray-500);
-      font-size: 0.85rem;
-      margin-top: 0.5rem;
-      line-height: 1.5;
-    }
-
-    /* ═══════════════ MÓDULOS ═══════════════ */
-    .modulos-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-      gap: 1.25rem;
-    }
-
-    .modulo-card {
-      background: var(--white);
-      border: 1px solid var(--gray-200);
-      border-radius: 14px;
-      padding: 1.75rem;
-      transition: all 0.25s ease;
-      display: flex;
-      flex-direction: column;
-    }
-
-    .modulo-card:hover {
-      border-color: var(--gray-400);
-      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.04);
-    }
-
-    .modulo-card .emoji {
-      font-size: 1.6rem;
-      margin-bottom: 0.75rem;
-    }
-
-    .modulo-card h3 {
-      font-size: 1.05rem;
-      font-weight: 700;
-      color: var(--gray-900);
-      margin-bottom: 0.3rem;
-    }
-
-    .modulo-card .status {
-      font-size: 0.7rem;
-      font-weight: 600;
-      color: var(--green);
-      display: inline-flex;
-      align-items: center;
-      gap: 0.3rem;
-      margin-bottom: 0.5rem;
-    }
-
-    .modulo-card .status::before {
-      content: '';
-      width: 5px;
-      height: 5px;
-      background: var(--green);
-      border-radius: 50%;
-    }
-
-    .modulo-card p {
-      color: var(--gray-500);
-      font-size: 0.85rem;
-      line-height: 1.6;
-      flex: 1;
-    }
-
-    .modulo-card .features {
-      margin-top: 1rem;
-      padding-top: 1rem;
-      border-top: 1px solid var(--gray-200);
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.35rem;
-    }
-
-    .modulo-card .features span {
-      font-size: 0.7rem;
-      background: var(--gray-100);
-      color: var(--gray-600);
-      padding: 0.2rem 0.55rem;
-      border-radius: 6px;
-      font-weight: 500;
-    }
-
-    /* ═══════════════ ARQUITECTURA ═══════════════ */
-    .arquitectura-block {
-      background: linear-gradient(160deg, #0F0F0F 0%, #1A1A1A 100%);
-      border-radius: 20px;
-      padding: 3rem;
-      max-width: 1100px;
-      margin: 0 auto;
-    }
-
-    .arquitectura-block h2 {
-      color: var(--white);
-      font-size: 1.8rem;
-      font-weight: 800;
-      letter-spacing: -0.02em;
-      margin-bottom: 0.4rem;
-    }
-
-    .arquitectura-block h2 span {
-      color: var(--yellow);
-    }
-
-    .arquitectura-block>p {
-      color: var(--gray-400);
-      margin-bottom: 2rem;
-      font-size: 0.95rem;
-    }
-
-    .arquitectura-code {
-      background: #0A0A0A;
-      border: 1px solid #2D2D2D;
-      border-radius: 12px;
-      padding: 2rem;
-      font-family: 'SF Mono', 'Fira Code', 'JetBrains Mono', monospace;
-      font-size: 0.82rem;
-      line-height: 1.9;
-      overflow-x: auto;
-      color: #D4D4D4;
-    }
-
-    .arquitectura-code .comment {
-      color: #525252;
-      font-style: italic;
-    }
-
-    .arquitectura-code .highlight {
-      color: var(--yellow);
-    }
-
-    .arquitectura-code .string {
-      color: #22C55E;
-    }
-
-    .arquitectura-code .key {
-      color: #60A5FA;
-    }
-
-    /* ═══════════════ SEGURIDAD ═══════════════ */
-    .seguridad-list {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-      gap: 1.5rem;
-    }
-
-    .seguridad-item {
-      display: flex;
-      gap: 1rem;
-      align-items: flex-start;
-      padding: 0.5rem 0;
-    }
-
-    .seguridad-item .check {
-      width: 28px;
-      height: 28px;
-      min-width: 28px;
-      background: var(--yellow);
-      border-radius: 50%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-weight: 700;
-      font-size: 0.85rem;
-      color: var(--black);
-    }
-
-    .seguridad-item h4 {
-      font-size: 0.95rem;
-      font-weight: 700;
-      color: var(--gray-900);
-      margin-bottom: 0.15rem;
-    }
-
-    .seguridad-item p {
-      font-size: 0.85rem;
-      color: var(--gray-500);
-      line-height: 1.5;
-    }
-
-    /* ═══════════════ MEJORAS ═══════════════ */
-    .mejoras-timeline {
-      position: relative;
-      padding-left: 2rem;
-    }
-
-    .mejoras-timeline::before {
-      content: '';
-      position: absolute;
-      left: 7px;
-      top: 0.5rem;
-      bottom: 1rem;
-      width: 1.5px;
-      background: var(--gray-300);
-    }
-
-    .mejora-item {
-      position: relative;
-      margin-bottom: 1.25rem;
-      padding-left: 1.5rem;
-    }
-
-    .mejora-item:last-child {
-      margin-bottom: 0;
-    }
-
-    .mejora-item::before {
-      content: '';
-      position: absolute;
-      left: -1.6rem;
-      top: 0.45rem;
-      width: 10px;
-      height: 10px;
-      background: var(--yellow);
-      border-radius: 50%;
-      border: 2px solid var(--gray-50);
-    }
-
-    .mejora-item h4 {
-      font-size: 0.9rem;
-      font-weight: 700;
-      color: var(--gray-900);
-    }
-
-    .mejora-item p {
-      font-size: 0.8rem;
-      color: var(--gray-500);
-      margin-top: 0.1rem;
-      line-height: 1.5;
-    }
-
-    /* ═══════════════ BENEFICIOS ═══════════════ */
-    .beneficios-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-      gap: 1.5rem;
-    }
-
-    .beneficio-item {
-      padding: 1.5rem;
-      border-left: 3px solid var(--yellow);
-      background: var(--gray-50);
-      border-radius: 0 12px 12px 0;
-    }
-
-    .beneficio-item h3 {
-      font-size: 1rem;
-      font-weight: 700;
-      color: var(--gray-900);
-      margin-bottom: 0.35rem;
-    }
-
-    .beneficio-item p {
-      color: var(--gray-500);
-      font-size: 0.85rem;
-      line-height: 1.6;
-    }
-
-    /* ═══════════════ PRECIOS ═══════════════ */
-    .precios-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
-      gap: 1.5rem;
-      align-items: start;
-    }
-
-    .precio-card {
-      background: var(--white);
-      border: 1px solid var(--gray-200);
-      border-radius: 16px;
-      padding: 2.5rem 2rem;
-      transition: all 0.3s ease;
-      display: flex;
-      flex-direction: column;
-      position: relative;
-    }
-
-    .precio-card:hover {
-      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.06);
-    }
-
-    .precio-card.featured {
-      border: 2px solid var(--yellow);
-      background: linear-gradient(180deg, var(--white) 0%, #FFFBEB 100%);
-      transform: scale(1.02);
-      z-index: 1;
-    }
-
-    .precio-card.featured:hover {
-      transform: scale(1.02) translateY(-4px);
-      box-shadow: 0 16px 48px rgba(255, 193, 7, 0.12);
-    }
-
-    .precio-card .badge {
-      position: absolute;
-      top: -12px;
-      left: 50%;
-      transform: translateX(-50%);
-      background: var(--black);
-      color: var(--yellow);
-      padding: 0.3rem 1.2rem;
-      border-radius: 100px;
-      font-size: 0.7rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      white-space: nowrap;
-      border: 1px solid rgba(255, 193, 7, 0.2);
-    }
-
-    .precio-card .plan-name {
-      font-size: 0.8rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.1em;
-      color: var(--gray-400);
-      margin-bottom: 0.75rem;
-    }
-
-    .precio-card .price {
-      font-size: 2.6rem;
-      font-weight: 900;
-      color: var(--gray-900);
-      line-height: 1;
-      margin-bottom: 0.2rem;
-      letter-spacing: -0.02em;
-    }
-
-    .precio-card .price small {
-      font-size: 0.9rem;
-      font-weight: 500;
-      color: var(--gray-400);
-    }
-
-    .precio-card .price-desc {
-      color: var(--gray-500);
-      font-size: 0.82rem;
-      margin-bottom: 1.5rem;
-    }
-
-    .precio-card .divider {
-      height: 1px;
-      background: var(--gray-200);
-      margin: 1.25rem 0;
-    }
-
-    .precio-card ul {
-      list-style: none;
-      flex: 1;
-      margin-bottom: 1.5rem;
-    }
-
-    .precio-card ul li {
-      padding: 0.45rem 0;
-      font-size: 0.85rem;
-      color: var(--gray-600);
-      display: flex;
-      align-items: flex-start;
-      gap: 0.55rem;
-      line-height: 1.4;
-    }
-
-    .precio-card ul li::before {
-      content: '';
-      width: 18px;
-      height: 18px;
-      min-width: 18px;
-      background: var(--green-bg);
-      border-radius: 50%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 0.7rem;
-      margin-top: 0.05rem;
-      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%23059669'%3E%3Cpath fill-rule='evenodd' d='M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z' clip-rule='evenodd'/%3E%3C/svg%3E");
-      background-size: 12px;
-      background-position: center;
-      background-repeat: no-repeat;
-    }
-
-    .precio-card .cta-card {
-      display: block;
-      text-align: center;
-      padding: 0.8rem;
-      border-radius: 10px;
-      font-weight: 700;
-      font-size: 0.9rem;
-      text-decoration: none;
-      cursor: pointer;
-      border: none;
-      transition: all 0.2s ease;
-      background: var(--gray-100);
-      color: var(--gray-600);
-      font-family: inherit;
-    }
-
-    .precio-card .cta-card:hover {
-      background: var(--gray-200);
-    }
-
-    .precio-card.featured .cta-card {
-      background: var(--black);
-      color: var(--yellow);
-    }
-
-    .precio-card.featured .cta-card:hover {
-      background: #2D2D2D;
-      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
-    }
-
-    .precio-note {
-      text-align: center;
-      margin-top: 2rem;
-      padding: 1.25rem 1.5rem;
-      background: var(--white);
-      border: 1px solid var(--gray-200);
-      border-radius: 12px;
-      color: var(--gray-500);
-      font-size: 0.85rem;
-      line-height: 1.6;
-    }
-
-    .precio-note strong {
-      color: var(--gray-900);
-      font-weight: 700;
-    }
-
-    .precio-note.dark {
-      background: var(--black);
-      border-color: #2D2D2D;
-      color: var(--gray-400);
-    }
-
-    .precio-note.dark strong {
-      color: var(--white);
-    }
-
-    /* ═══════════════ COMPARATIVA ═══════════════ */
-    .comparativa-wrap {
-      margin-top: 3rem;
-      overflow-x: auto;
-    }
-
-    .comparativa-wrap table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.85rem;
-      min-width: 600px;
-    }
-
-    .comparativa-wrap thead th {
-      text-align: left;
-      padding: 0.75rem 1rem;
-      font-weight: 700;
-      color: var(--gray-900);
-      border-bottom: 2px solid var(--gray-900);
-      font-size: 0.8rem;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-    }
-
-    .comparativa-wrap thead th:not(:first-child) {
-      text-align: center;
-    }
-
-    .comparativa-wrap tbody tr {
-      border-bottom: 1px solid var(--gray-200);
-      transition: background 0.15s ease;
-    }
-
-    .comparativa-wrap tbody tr:hover {
-      background: var(--gray-50);
-    }
-
-    .comparativa-wrap tbody td {
-      padding: 0.9rem 1rem;
-      color: var(--gray-600);
-    }
-
-    .comparativa-wrap tbody td:not(:first-child) {
-      text-align: center;
-    }
-
-    .comparativa-wrap .highlight-row td {
-      color: var(--gray-900);
-      font-weight: 600;
-      background: #FFFBEB;
-    }
-
-    .comparativa-wrap .highlight-row td:nth-child(2) {
-      color: var(--black);
-      font-weight: 900;
-      font-size: 1rem;
-    }
-
-    .comparativa-wrap .highlight-row td:nth-child(3) {
-      color: var(--green);
-      font-weight: 700;
-    }
-
-    /* ═══════════════ CTA ═══════════════ */
-    .cta-section {
-      background: linear-gradient(160deg, #0F0F0F 0%, #1A1A1A 50%, #222222 100%);
-      padding: 5rem 2rem;
-      text-align: center;
-      position: relative;
-      overflow: hidden;
-    }
-
-    .cta-section::before {
-      content: '';
-      position: absolute;
-      top: 0;
-      left: 0;
-      right: 0;
-      height: 1px;
-      background: linear-gradient(90deg, transparent, rgba(255, 193, 7, 0.3), transparent);
-    }
-
-    .cta-content {
-      max-width: 560px;
-      margin: 0 auto;
-      position: relative;
-      z-index: 1;
-    }
-
-    .cta-content h2 {
-      font-size: 2rem;
-      font-weight: 800;
-      color: var(--white);
-      margin-bottom: 0.75rem;
-      letter-spacing: -0.02em;
-    }
-
-    .cta-content p {
-      color: var(--gray-400);
-      font-size: 1.05rem;
-      margin-bottom: 2.5rem;
-      line-height: 1.6;
-    }
-
-    .cta-button {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.6rem;
-      background: var(--yellow);
-      color: var(--black);
-      padding: 0.9rem 2.25rem;
-      border-radius: 12px;
-      font-size: 1.05rem;
-      font-weight: 700;
-      text-decoration: none;
-      transition: all 0.25s ease;
-      border: none;
-      cursor: pointer;
-      font-family: inherit;
-    }
-
-    .cta-button:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 10px 36px rgba(255, 193, 7, 0.25);
-    }
-
-    .cta-info {
-      display: flex;
-      justify-content: center;
-      gap: 2rem 3rem;
-      margin-top: 2.5rem;
-      flex-wrap: wrap;
-      color: var(--gray-500);
-      font-size: 0.85rem;
-    }
-
-    .cta-info strong {
-      color: var(--gray-300);
-      display: block;
-      font-weight: 600;
-      margin-bottom: 0.1rem;
-    }
-
-    .footer {
-      background: #0A0A0A;
-      padding: 1.5rem 2rem;
-      text-align: center;
-      color: var(--gray-600);
-      font-size: 0.78rem;
-      line-height: 1.6;
-    }
-
-    .footer small {
-      color: var(--gray-600);
-    }
-
-    /* ═══════════════ MODAL ═══════════════ */
-    .modal-overlay {
-      display: none;
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.5);
-      backdrop-filter: blur(4px);
-      z-index: 1000;
-      align-items: center;
-      justify-content: center;
-      padding: 1rem;
-    }
-
-    .modal-overlay.open {
-      display: flex;
-    }
-
-    .modal-box {
-      background: var(--white);
-      border-radius: 20px;
-      padding: 2.5rem;
-      max-width: 460px;
-      width: 100%;
-      animation: fadeUp 0.3s ease-out;
-    }
-
-    .modal-box h3 {
-      font-size: 1.25rem;
-      font-weight: 800;
-      color: var(--gray-900);
-      margin-bottom: 0.25rem;
-    }
-
-    .modal-box p {
-      color: var(--gray-500);
-      font-size: 0.85rem;
-      margin-bottom: 1.5rem;
-    }
-
-    .modal-box input,
-    .modal-box textarea {
-      width: 100%;
-      padding: 0.7rem 1rem;
-      border: 1px solid var(--gray-200);
-      border-radius: 10px;
-      font-size: 0.9rem;
-      font-family: 'Inter', sans-serif;
-      margin-bottom: 0.75rem;
-      transition: border-color 0.2s ease, box-shadow 0.2s ease;
-      outline: none;
-      color: var(--gray-900);
-    }
-
-    .modal-box input::placeholder,
-    .modal-box textarea::placeholder {
-      color: var(--gray-400);
-    }
-
-    .modal-box input:focus,
-    .modal-box textarea:focus {
-      border-color: var(--yellow);
-      box-shadow: 0 0 0 3px rgba(255, 193, 7, 0.12);
-    }
-
-    .modal-box textarea {
-      height: 90px;
-      resize: vertical;
-    }
-
-    .modal-actions {
-      display: flex;
-      gap: 0.75rem;
-      margin-top: 0.5rem;
-    }
-
-    .modal-actions button {
-      flex: 1;
-      padding: 0.7rem;
-      border-radius: 10px;
-      font-weight: 700;
-      font-size: 0.85rem;
-      cursor: pointer;
-      transition: all 0.2s ease;
-      border: none;
-      font-family: inherit;
-    }
-
-    .modal-actions .btn-primary {
-      background: var(--black);
-      color: var(--white);
-    }
-
-    .modal-actions .btn-primary:hover {
-      background: #2D2D2D;
-    }
-
-    .modal-actions .btn-secondary {
-      background: var(--gray-100);
-      color: var(--gray-600);
-    }
-
-    .modal-actions .btn-secondary:hover {
-      background: var(--gray-200);
-    }
-
-    /* ═══════════════ PRINT ═══════════════ */
-    @media print {
-      .cover {
-        min-height: auto;
-        padding: 3rem 2rem;
-      }
-
-      .section {
-        padding: 3rem 2rem;
-        page-break-inside: avoid;
-      }
-
-      .modulo-card,
-      .resumen-card {
-        break-inside: avoid;
-      }
-
-      .precio-card {
-        break-inside: avoid;
-      }
-
-      .cta-button {
-        border: 2px solid var(--black);
-      }
-    }
-
-    /* ═══════════════ RESPONSIVE ═══════════════ */
-    @media (max-width: 640px) {
-      .section {
-        padding: 3rem 1.25rem;
-      }
-
-      .arquitectura-block {
-        padding: 1.5rem;
-        margin: 0 1rem;
-      }
-
-      .arquitectura-code {
-        font-size: 0.72rem;
-        padding: 1.25rem;
-      }
-
-      .precio-card.featured {
-        transform: none;
-      }
-
-      .precio-card.featured:hover {
-        transform: translateY(-4px);
-      }
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Propuesta Comercial · Plataforma Corporativa Serviequipos</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+
+  :root {
+    --amarillo: #FFC107;
+    --amarillo-osc: #E5A100;
+    --amarillo-suave: #FFF8E1;
+    --negro: #0E0E0E;
+    --negro-2: #171717;
+    --negro-3: #262626;
+    --g700: #404040;
+    --g600: #525252;
+    --g500: #737373;
+    --g400: #A3A3A3;
+    --g300: #D4D4D4;
+    --g200: #E5E5E5;
+    --g100: #F4F4F4;
+    --g50: #FAFAFA;
+    --blanco: #FFFFFF;
+    --verde: #059669;
+    --verde-suave: #ECFDF5;
+    --azul: #2563EB;
+    --azul-suave: #EFF6FF;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: 'Inter', -apple-system, 'Segoe UI', system-ui, sans-serif;
+    background: var(--blanco);
+    color: var(--negro-2);
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+  .num { font-variant-numeric: tabular-nums; }
+
+  /* ───────── NAV ───────── */
+  .nav {
+    position: sticky; top: 0; z-index: 50;
+    background: rgba(14, 14, 14, 0.85);
+    backdrop-filter: saturate(160%) blur(12px);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  }
+  .nav-in {
+    max-width: 1140px; margin: 0 auto; padding: 0.8rem 1.5rem;
+    display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+  }
+  .marca { display: flex; align-items: center; gap: 0.6rem; color: var(--blanco); font-weight: 800; font-size: 0.95rem; letter-spacing: -0.01em; }
+  .marca i {
+    width: 28px; height: 28px; border-radius: 8px; background: var(--amarillo);
+    display: grid; place-items: center; color: var(--negro); font-style: normal; font-weight: 900; font-size: 0.9rem;
+  }
+  .nav-links { display: flex; gap: 1.4rem; }
+  .nav-links a { color: var(--g400); text-decoration: none; font-size: 0.85rem; font-weight: 500; transition: color .2s; }
+  .nav-links a:hover { color: var(--amarillo); }
+  .nav-btn {
+    background: var(--amarillo); color: var(--negro); border: 0; cursor: pointer;
+    padding: 0.5rem 1rem; border-radius: 9px; font: 700 0.82rem/1 inherit; font-family: inherit;
+  }
+  @media (max-width: 860px) { .nav-links { display: none; } }
+
+  /* ───────── PORTADA ───────── */
+  .portada {
+    position: relative; overflow: hidden;
+    background: radial-gradient(1200px 600px at 15% 10%, rgba(255,193,7,0.10), transparent 60%),
+                radial-gradient(900px 500px at 90% 80%, rgba(255,193,7,0.06), transparent 60%),
+                linear-gradient(160deg, #0A0A0A 0%, #141414 55%, #1C1C1C 100%);
+    color: var(--blanco);
+    padding: 6.5rem 1.5rem 5rem;
+  }
+  .portada::before {
+    content: ''; position: absolute; inset: 0;
+    background-image: linear-gradient(rgba(255,255,255,0.035) 1px, transparent 1px),
+                      linear-gradient(90deg, rgba(255,255,255,0.035) 1px, transparent 1px);
+    background-size: 56px 56px;
+    mask-image: radial-gradient(ellipse at 50% 30%, #000 30%, transparent 75%);
+  }
+  .portada-in { position: relative; max-width: 1140px; margin: 0 auto; text-align: center; animation: subir .9s ease-out both; }
+  @keyframes subir { from { opacity: 0; transform: translateY(28px); } to { opacity: 1; transform: none; } }
+  .chip {
+    display: inline-flex; align-items: center; gap: 0.5rem;
+    background: rgba(255,193,7,0.10); border: 1px solid rgba(255,193,7,0.25); color: var(--amarillo);
+    padding: 0.4rem 1.1rem; border-radius: 100px; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+  }
+  .chip b { width: 7px; height: 7px; border-radius: 50%; background: #22C55E; box-shadow: 0 0 0 4px rgba(34,197,94,0.18); }
+  .portada h1 {
+    font-size: clamp(2.6rem, 6.4vw, 5rem); font-weight: 900; line-height: 1.02; letter-spacing: -0.045em;
+    margin: 1.6rem auto 1.4rem; max-width: 920px;
+  }
+  .portada h1 em { font-style: normal; color: var(--amarillo); }
+  .portada .lead { color: var(--g400); font-size: clamp(1.05rem, 1.8vw, 1.25rem); max-width: 680px; margin: 0 auto 2.6rem; }
+  .portada .acciones { display: flex; gap: 0.8rem; justify-content: center; flex-wrap: wrap; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 0.5rem; text-decoration: none; cursor: pointer;
+    padding: 0.9rem 1.6rem; border-radius: 12px; font: 700 0.98rem/1 inherit; font-family: inherit; border: 0;
+    transition: transform .2s, box-shadow .2s, background .2s;
+  }
+  .btn-amarillo { background: var(--amarillo); color: var(--negro); }
+  .btn-amarillo:hover { transform: translateY(-2px); box-shadow: 0 12px 36px rgba(255,193,7,0.28); }
+  .btn-borde { background: transparent; color: var(--blanco); border: 1px solid rgba(255,255,255,0.18); }
+  .btn-borde:hover { background: rgba(255,255,255,0.06); }
+
+  .cifras {
+    position: relative; max-width: 1040px; margin: 4rem auto 0;
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); border-radius: 18px; overflow: hidden;
+  }
+  .cifra { padding: 1.6rem 1rem; text-align: center; border-right: 1px solid rgba(255,255,255,0.07); }
+  .cifra:last-child { border-right: 0; }
+  .cifra strong { display: block; font-size: clamp(1.8rem, 3.4vw, 2.6rem); font-weight: 900; letter-spacing: -0.03em; color: var(--blanco); line-height: 1.1; }
+  .cifra strong span { color: var(--amarillo); }
+  .cifra small { color: var(--g400); font-size: 0.8rem; }
+  @media (max-width: 720px) {
+    .cifras { grid-template-columns: repeat(2, 1fr); }
+    .cifra:nth-child(2) { border-right: 0; }
+    .cifra:nth-child(-n+2) { border-bottom: 1px solid rgba(255,255,255,0.07); }
+  }
+  .meta { margin-top: 2.2rem; display: flex; flex-wrap: wrap; justify-content: center; gap: 0.6rem 2rem; color: var(--g500); font-size: 0.82rem; }
+  .meta strong { color: var(--g300); font-weight: 600; }
+
+  /* ───────── SECCIONES ───────── */
+  .sec { padding: 6rem 1.5rem; }
+  .sec-in { max-width: 1140px; margin: 0 auto; }
+  .gris { background: linear-gradient(180deg, var(--g50), var(--g100)); }
+  .oscuro { background: linear-gradient(160deg, #0A0A0A, #171717); color: var(--blanco); }
+  .cab { max-width: 740px; margin-bottom: 3.2rem; }
+  .cab.centro { margin-left: auto; margin-right: auto; text-align: center; }
+  .etiqueta {
+    display: inline-block; background: var(--amarillo); color: var(--negro);
+    padding: 0.25rem 0.85rem; border-radius: 100px; font-size: 0.7rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 1rem;
+  }
+  .cab h2 { font-size: clamp(1.9rem, 3.6vw, 2.7rem); font-weight: 900; letter-spacing: -0.035em; line-height: 1.12; }
+  .cab p { color: var(--g500); font-size: 1.07rem; margin-top: 0.8rem; }
+  .oscuro .cab p { color: var(--g400); }
+
+  /* ───────── NOVEDADES ───────── */
+  .novedades { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1.2rem; }
+  .nov {
+    background: rgba(255,255,255,0.035); border: 1px solid rgba(255,255,255,0.08); border-radius: 16px; padding: 1.7rem;
+    transition: border-color .25s, transform .25s;
+  }
+  .nov:hover { border-color: rgba(255,193,7,0.45); transform: translateY(-3px); }
+  .nov .ico { width: 42px; height: 42px; border-radius: 11px; background: rgba(255,193,7,0.12); display: grid; place-items: center; font-size: 1.3rem; margin-bottom: 1rem; }
+  .nov h3 { font-size: 1.05rem; font-weight: 800; margin-bottom: 0.4rem; letter-spacing: -0.01em; }
+  .nov p { color: var(--g400); font-size: 0.9rem; }
+  .nov ul { list-style: none; margin-top: 0.8rem; display: grid; gap: 0.35rem; }
+  .nov li { color: var(--g300); font-size: 0.84rem; padding-left: 1.2rem; position: relative; }
+  .nov li::before { content: '→'; position: absolute; left: 0; color: var(--amarillo); }
+
+  /* ───────── MÓDULOS ───────── */
+  .modulos { display: grid; grid-template-columns: repeat(auto-fill, minmax(255px, 1fr)); gap: 1rem; }
+  .mod {
+    background: var(--blanco); border: 1px solid var(--g200); border-radius: 14px; padding: 1.4rem 1.4rem 1.2rem;
+    transition: border-color .2s, box-shadow .2s; display: flex; flex-direction: column;
+  }
+  .mod:hover { border-color: var(--amarillo); box-shadow: 0 10px 30px rgba(0,0,0,0.05); }
+  .mod-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.7rem; }
+  .mod-top span:first-child { font-size: 1.5rem; }
+  .estado { font-size: 0.68rem; font-weight: 700; padding: 0.18rem 0.55rem; border-radius: 100px; }
+  .estado.ok { background: var(--verde-suave); color: var(--verde); }
+  .estado.base { background: var(--azul-suave); color: var(--azul); }
+  .mod h3 { font-size: 1rem; font-weight: 800; margin-bottom: 0.3rem; }
+  .mod p { color: var(--g500); font-size: 0.84rem; flex: 1; }
+  .leyenda { margin-top: 1.4rem; display: flex; gap: 1.4rem; flex-wrap: wrap; color: var(--g500); font-size: 0.8rem; }
+  .leyenda span { display: inline-flex; align-items: center; gap: 0.4rem; }
+
+  /* ───────── SEGURIDAD ───────── */
+  .seg { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.6rem 2rem; }
+  .seg-it { display: flex; gap: 0.9rem; }
+  .seg-it .ck {
+    width: 30px; height: 30px; min-width: 30px; border-radius: 50%; background: var(--amarillo); color: var(--negro);
+    display: grid; place-items: center; font-weight: 900; font-size: 0.85rem;
+  }
+  .seg-it h4 { font-size: 0.98rem; font-weight: 800; margin-bottom: 0.15rem; }
+  .seg-it p { color: var(--g500); font-size: 0.86rem; }
+
+  /* ───────── VALORACIÓN ───────── */
+  .valor-grid { display: grid; grid-template-columns: 1.55fr 1fr; gap: 1.6rem; align-items: start; }
+  @media (max-width: 900px) { .valor-grid { grid-template-columns: 1fr; } }
+  .tabla-horas { background: var(--blanco); border: 1px solid var(--g200); border-radius: 16px; padding: 1.4rem 1.6rem; }
+  .fila { display: grid; grid-template-columns: 1fr 64px; gap: 0.4rem 1rem; padding: 0.62rem 0; border-bottom: 1px solid var(--g100); align-items: center; }
+  .fila:last-child { border-bottom: 0; }
+  .fila .n { font-size: 0.88rem; font-weight: 600; color: var(--negro-2); }
+  .fila .n small { display: block; font-weight: 400; color: var(--g500); font-size: 0.76rem; }
+  .fila .h { text-align: right; font-weight: 800; font-size: 0.9rem; }
+  .barra { grid-column: 1 / -1; height: 6px; background: var(--g100); border-radius: 6px; overflow: hidden; }
+  .barra i { display: block; height: 100%; background: linear-gradient(90deg, var(--amarillo), var(--amarillo-osc)); border-radius: 6px; width: 0; transition: width 1.1s cubic-bezier(.2,.8,.2,1); }
+  .total-fila { display: flex; justify-content: space-between; margin-top: 0.8rem; padding-top: 1rem; border-top: 2px solid var(--negro-2); font-weight: 900; font-size: 1.05rem; }
+
+  .calc {
+    position: sticky; top: 80px;
+    background: linear-gradient(160deg, #0A0A0A, #1A1A1A); color: var(--blanco);
+    border-radius: 18px; padding: 2rem; border: 1px solid #262626;
+  }
+  .calc h3 { font-size: 0.78rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--g400); font-weight: 700; }
+  .calc .grande { font-size: clamp(2.2rem, 4vw, 2.9rem); font-weight: 900; letter-spacing: -0.04em; color: var(--amarillo); line-height: 1.1; margin: 0.4rem 0 0.2rem; }
+  .calc .sub { color: var(--g400); font-size: 0.85rem; }
+  .calc hr { border: 0; border-top: 1px solid #2D2D2D; margin: 1.4rem 0; }
+  .calc label { display: flex; justify-content: space-between; font-size: 0.85rem; color: var(--g300); margin-bottom: 0.6rem; }
+  .calc label b { color: var(--blanco); }
+  .calc input[type=range] { width: 100%; accent-color: var(--amarillo); }
+  .calc .lineas { display: grid; gap: 0.55rem; font-size: 0.88rem; }
+  .calc .lineas div { display: flex; justify-content: space-between; color: var(--g400); }
+  .calc .lineas b { color: var(--blanco); }
+  .calc .nota { margin-top: 1.2rem; font-size: 0.74rem; color: var(--g500); line-height: 1.5; }
+
+  /* ───────── PLANES ───────── */
+  .planes { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.4rem; align-items: stretch; }
+  .plan {
+    position: relative; background: var(--blanco); border: 1px solid var(--g200); border-radius: 18px; padding: 2.3rem 2rem 2rem;
+    display: flex; flex-direction: column; transition: box-shadow .25s, transform .25s;
+  }
+  .plan:hover { box-shadow: 0 16px 44px rgba(0,0,0,0.07); transform: translateY(-3px); }
+  .plan.dest { border: 2px solid var(--amarillo); background: linear-gradient(180deg, #FFFFFF 0%, #FFFBEB 100%); }
+  .plan .badge {
+    position: absolute; top: -13px; left: 50%; transform: translateX(-50%);
+    background: var(--negro); color: var(--amarillo); padding: 0.32rem 1.1rem; border-radius: 100px;
+    font-size: 0.7rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap;
+  }
+  .plan .nom { font-size: 0.78rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--g500); }
+  .plan .precio { font-size: 2.35rem; font-weight: 900; letter-spacing: -0.035em; margin: 0.6rem 0 0.1rem; line-height: 1.1; }
+  .plan .precio small { font-size: 0.85rem; color: var(--g500); font-weight: 500; letter-spacing: 0; }
+  .plan .antes { color: var(--g400); font-size: 0.82rem; }
+  .plan .antes s { margin-right: 0.35rem; }
+  .plan .ahorro { display: inline-block; margin-top: 0.5rem; background: var(--verde-suave); color: var(--verde); font-size: 0.75rem; font-weight: 800; padding: 0.2rem 0.6rem; border-radius: 100px; }
+  .plan .desc { color: var(--g500); font-size: 0.86rem; margin-top: 0.8rem; }
+  .plan ul { list-style: none; margin: 1.3rem 0 1.6rem; padding-top: 1.3rem; border-top: 1px solid var(--g200); display: grid; gap: 0.55rem; flex: 1; }
+  .plan li { font-size: 0.86rem; color: var(--g700); padding-left: 1.6rem; position: relative; line-height: 1.45; }
+  .plan li::before {
+    content: '✓'; position: absolute; left: 0; top: 0.05rem; width: 18px; height: 18px; border-radius: 50%;
+    background: var(--verde-suave); color: var(--verde); font-size: 0.68rem; font-weight: 900; display: grid; place-items: center;
+  }
+  .plan .cta {
+    display: block; text-align: center; padding: 0.85rem; border-radius: 11px; font-weight: 800; font-size: 0.9rem;
+    background: var(--g100); color: var(--negro-2); border: 0; cursor: pointer; font-family: inherit; transition: background .2s;
+  }
+  .plan .cta:hover { background: var(--g200); }
+  .plan.dest .cta { background: var(--negro); color: var(--amarillo); }
+  .plan.dest .cta:hover { background: var(--negro-3); }
+
+  .infra {
+    margin-top: 2rem; display: grid; grid-template-columns: auto 1fr; gap: 1.2rem; align-items: start;
+    background: var(--blanco); border: 1px solid var(--g200); border-radius: 14px; padding: 1.4rem 1.6rem;
+  }
+  .infra .ico { font-size: 1.6rem; }
+  .infra h4 { font-weight: 800; font-size: 0.98rem; margin-bottom: 0.25rem; }
+  .infra p { color: var(--g500); font-size: 0.86rem; }
+  .infra p strong { color: var(--negro-2); }
+
+  /* ───────── COMPARATIVA ───────── */
+  .comp { margin-top: 3rem; overflow-x: auto; }
+  .comp table { width: 100%; min-width: 640px; border-collapse: collapse; font-size: 0.88rem; }
+  .comp th { text-align: left; padding: 0.8rem 1rem; font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--g500); border-bottom: 2px solid var(--negro-2); }
+  .comp td { padding: 1rem; border-bottom: 1px solid var(--g200); color: var(--g700); }
+  .comp tr.yo td { background: #FFFBEB; color: var(--negro-2); font-weight: 700; }
+  .comp tr.yo td:first-child { border-left: 3px solid var(--amarillo); }
+
+  /* ───────── HOJA DE RUTA ───────── */
+  .ruta { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; }
+  .paso { background: var(--blanco); border: 1px dashed var(--g300); border-radius: 14px; padding: 1.4rem; }
+  .paso .h { display: inline-block; font-size: 0.72rem; font-weight: 800; color: var(--amarillo-osc); background: var(--amarillo-suave); padding: 0.18rem 0.55rem; border-radius: 100px; margin-bottom: 0.7rem; }
+  .paso h4 { font-weight: 800; font-size: 0.98rem; margin-bottom: 0.3rem; }
+  .paso p { color: var(--g500); font-size: 0.84rem; }
+
+  /* ───────── CIERRE ───────── */
+  .cierre { text-align: center; }
+  .cierre h2 { font-size: clamp(2rem, 4vw, 2.8rem); font-weight: 900; letter-spacing: -0.035em; margin-bottom: 0.9rem; }
+  .cierre h2 em { font-style: normal; color: var(--amarillo); }
+  .cierre p { color: var(--g400); max-width: 560px; margin: 0 auto 2.2rem; font-size: 1.05rem; }
+  .datos { margin-top: 2.6rem; display: flex; flex-wrap: wrap; justify-content: center; gap: 1.4rem 3rem; color: var(--g500); font-size: 0.85rem; }
+  .datos strong { display: block; color: var(--g300); font-weight: 700; }
+  .pie { background: #070707; color: var(--g600); text-align: center; font-size: 0.76rem; padding: 1.4rem; }
+
+  /* ───────── MODAL ───────── */
+  .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.55); backdrop-filter: blur(4px); z-index: 100; align-items: center; justify-content: center; padding: 1rem; }
+  .modal.abierto { display: flex; }
+  .modal-caja { background: var(--blanco); border-radius: 20px; padding: 2.2rem; width: 100%; max-width: 460px; animation: subir .3s ease-out; }
+  .modal-caja h3 { font-size: 1.25rem; font-weight: 900; margin-bottom: 0.3rem; }
+  .modal-caja p { color: var(--g500); font-size: 0.88rem; margin-bottom: 1.3rem; }
+  .modal-caja input, .modal-caja textarea {
+    width: 100%; padding: 0.75rem 1rem; border: 1px solid var(--g200); border-radius: 10px; font: 0.9rem inherit; font-family: inherit;
+    margin-bottom: 0.7rem; outline: none; transition: border-color .2s, box-shadow .2s;
+  }
+  .modal-caja input:focus, .modal-caja textarea:focus { border-color: var(--amarillo); box-shadow: 0 0 0 3px rgba(255,193,7,0.15); }
+  .modal-caja textarea { height: 90px; resize: vertical; }
+  .modal-caja .err { color: #DC2626; font-size: 0.8rem; min-height: 1.1rem; margin-bottom: 0.4rem; }
+  .modal-acc { display: flex; gap: 0.7rem; }
+  .modal-acc button { flex: 1; padding: 0.75rem; border-radius: 10px; border: 0; cursor: pointer; font: 800 0.88rem inherit; font-family: inherit; }
+  .b1 { background: var(--g100); color: var(--g700); }
+  .b2 { background: var(--negro); color: var(--blanco); }
+
+  .aparecer { opacity: 0; transform: translateY(18px); transition: opacity .7s ease, transform .7s ease; }
+  .aparecer.visible { opacity: 1; transform: none; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+    .aparecer { opacity: 1; transform: none; }
+  }
+
+  @media print {
+    .nav, .acciones, .modal, .calc input, .plan .cta, .btn { display: none !important; }
+    .portada { padding: 3rem 1.5rem; }
+    .sec { padding: 2.6rem 1.5rem; }
+    .aparecer { opacity: 1 !important; transform: none !important; }
+    .barra i { transition: none; }
+    .calc { position: static; }
+    .mod, .plan, .nov, .paso, .tabla-horas, .calc { break-inside: avoid; }
+    body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+</style>
 </head>
-
 <body>
 
-  <!-- ═══════════════ COVER ═══════════════ -->
-  <section class="cover">
-    <div class="cover-content">
-      <div class="cover-badge">✦ Solución Corporativa Integral</div>
-      <h1>
-        <span>Una</span> plataforma.<br>
-        <span>Todo</span> tu negocio.
-      </h1>
-      <p>
-        Unifica la gestión de tu empresa en un solo sistema: desde la maquinaria en campo
-        hasta la contabilidad, nómina y facturación. Moderno, seguro y escalable.
-      </p>
-      <div class="cover-meta">
-        <span><strong>Empresa:</strong> Serviequipos Mantenimiento Ltda.</span>
-        <span><strong>NIT:</strong> 832.005.736-3</span>
-        <span><strong>Versión:</strong> 2.0 · Junio 2026</span>
-        <span><strong>Desarrollado por:</strong> Cristhian Camilo Avellaneda Clavijo</span>
-      </div>
+<!-- NAV -->
+<nav class="nav">
+  <div class="nav-in">
+    <div class="marca"><i>S</i> Plataforma Corporativa</div>
+    <div class="nav-links">
+      <a href="#novedades">Novedades</a>
+      <a href="#modulos">Módulos</a>
+      <a href="#seguridad">Seguridad</a>
+      <a href="#valor">Valoración</a>
+      <a href="#inversion">Inversión</a>
     </div>
-  </section>
+    <button class="nav-btn" onclick="window.print()">Descargar PDF</button>
+  </div>
+</nav>
 
-  <!-- ═══════════════ RESUMEN ═══════════════ -->
-  <section class="section section-white">
-    <div class="section-header">
-      <span class="section-tag">Panorama general</span>
-      <h2>La plataforma en números</h2>
-      <p>18 módulos funcionales, más de 60 páginas y una arquitectura empresarial lista para producción.</p>
+<!-- PORTADA -->
+<header class="portada">
+  <div class="portada-in">
+    <span class="chip"><b></b> En producción · Versión 3.0</span>
+    <h1>Toda la operación de <em>Serviequipos</em>, en una sola plataforma.</h1>
+    <p class="lead">
+      Maquinaria, vehículos, personal, turnos, mantenimiento, facturación, contabilidad y nómina:
+      un sistema propio, ya construido, probado y protegido.
+    </p>
+    <div class="acciones">
+      <a class="btn btn-amarillo" href="#inversion">Ver la inversión →</a>
+      <a class="btn btn-borde" href="#valor">¿Cuánto vale construirla?</a>
     </div>
-    <div class="resumen-grid">
-      <div class="resumen-card">
-        <span class="icon">📦</span>
-        <h3>18 <small>módulos</small></h3>
-        <p>Desde RRHH hasta contabilidad, pasando por operaciones, mantenimiento y finanzas</p>
-      </div>
-      <div class="resumen-card">
-        <span class="icon">📄</span>
-        <h3>60+ <small>páginas</small></h3>
-        <p>Todas con CRUD completo, búsqueda, paginación server-side y diseño responsive</p>
-      </div>
-      <div class="resumen-card">
-        <span class="icon">🔒</span>
-        <h3>RLS <small>seguridad</small></h3>
-        <p>Row Level Security de Supabase: cada usuario ve solo lo que debe ver</p>
-      </div>
-      <div class="resumen-card">
-        <span class="icon">⚡</span>
-        <h3>&lt;2s <small>carga</small></h3>
-        <p>Server Actions, streaming y optimizaciones de rendimiento en todas las páginas</p>
-      </div>
-    </div>
-  </section>
 
-  <!-- ═══════════════ MÓDULOS ═══════════════ -->
-  <section class="section section-gray">
-    <div class="section-header">
-      <span class="section-tag">Cobertura total</span>
-      <h2>18 módulos que cubren cada área de tu empresa</h2>
-      <p>Desde la operación en campo hasta los estados financieros, todo en un solo lugar.</p>
+    <div class="cifras">
+      <div class="cifra"><strong class="num">17</strong><small>módulos</small></div>
+      <div class="cifra"><strong class="num">64</strong><small>pantallas</small></div>
+      <div class="cifra"><strong class="num">273</strong><small>pruebas automáticas</small></div>
+      <div class="cifra"><strong class="num">≈1.330<span> h</span></strong><small>de desarrollo</small></div>
     </div>
-    <div class="modulos-grid">
-      <div class="modulo-card">
-        <div class="emoji">📊</div>
-        <h3>Dashboard</h3>
-        <div class="status">En producción</div>
-        <p>Indicadores clave, gráficos Recharts, actividad reciente y próximos vencimientos en tiempo real.</p>
-        <div class="features"><span>KPIs</span><span>Charts</span><span>Alertas</span></div>
-      </div>
-      <div class="modulo-card">
-        <div class="emoji">👥</div>
-        <h3>Trabajadores</h3>
-        <div class="status">En producción</div>
-        <p>CRUD completo con historial laboral, documentos adjuntos y hoja de vida en PDF exportable.</p>
-        <div class="features"><span>CRUD</span><span>Documentos</span><span>PDF</span><span>Historial</span></div>
-      </div>
-      <div class="modulo-card">
-        <div class="emoji">🔧</div>
-        <h3>Maquinaria</h3>
-        <div class="status">En producción</div>
-        <p>Gestión completa de equipos con fotos, documentos, operador asignado, horómetros y checklist diario.</p>
-        <div class="features"><span>Checklist diario</span><span>Horómetros</span><span>Fotos</span></div>
-      </div>
-      <div class="modulo-card">
-        <div class="emoji">🚛</div>
-        <h3>Vehículos</h3>
-        <div class="status">En producción</div>
-        <p>Control de flota vehicular con documentos, mantenimiento programado y alertas de vencimiento.</p>
-        <div class="features"><span>Documentos</span><span>Mtto programado</span><span>Alertas</span></div>
-      </div>
-      <div class="modulo-card">
-        <div class="emoji">🛢️</div>
-        <h3>Cambio de Aceite</h3>
-        <div class="status">En producción</div>
-        <p>Registro vía código QR. Lecturas de horómetro diarias con alertas automáticas por umbral.</p>
-        <div class="features"><span>QR</span><span>Horómetros</span><span>Alertas umbral</span></div>
-      </div>
-      <div class="modulo-card">
-        <div class="emoji">📋</div>
-        <h3>Órdenes de Mantenimiento</h3>
-        <div class="status">En producción</div>
-        <p>Órdenes preventivas y correctivas con códigos automáticos OM-XXXX, prioridades y estados.</p>
-        <div class="features"><span>Códigos auto</span><span>Prioridades</span><span>Historial</span></div>
-      </div>
-      <div class="modulo-card">
-        <div class="emoji">🕐</div>
-        <h3>Turnos</h3>
-        <div class="status">En producción</div>
-        <p>Turnos A/B/C con asignación semanal, asistencia diaria y soporte para múltiples frentes.</p>
-        <div class="features"><span>A/B/C</span><span>Asistencia</span><span>Multi-frente</span></div>
-      </div>
-      <div class="modulo-card">
-        <div class="emoji">✅</div>
-        <h3>Auditorías</h3>
-        <div class="status">En producción</div>
-        <p>Dashboard de cumplimiento ponderado al 100% con 6 categorías de evaluación y soporte multi-frente.</p>
-        <div class="features"><span>Cumplimiento</span><span>6 categorías</span><span>Multi-frente</span></div>
-      </div>
-      <div class="modulo-card">
-        <div class="emoji">🔔</div>
-        <h3>Alertas</h3>
-        <div class="status">En producción</div>
-        <p>Sistema de alertas inteligentes: documentos vencidos, mantenimiento vencido, condiciones críticas.</p>
-        <div class="features"><span>Automáticas</span><span>Críticas</span><span>Notificaciones</span></div>
-      </div>
-      <div class="modulo-card">
-        <div class="emoji">📍</div>
-        <h3>Ubicación GPS</h3>
-        <div class="status">En producción</div>
-        <p>Mapa interactivo con Leaflet para visualizar la ubicación de equipos en tiempo real.</p>
-        <div class="features"><span>Mapa</span><span>Leaflet</span><span>Tiempo real</span></div>
-      </div>
-      <div class="modulo-card">
-        <div class="emoji">📅</div>
-        <h3>Calendario</h3>
-        <div class="status">En producción</div>
-        <p>Calendario corporativo con eventos, vencimientos, cumpleaños y filtros por año y mes.</p>
-        <div class="features"><span>Eventos</span><span>Vencimientos</span><span>Cumpleaños</span></div>
-      </div>
-      <div class="modulo-card">
-        <div class="emoji">📢</div>
-        <h3>Anuncios</h3>
-        <div class="status">En producción</div>
-        <p>Comunicados internos con prioridades, fechas de vigencia y destinatarios por rol.</p>
-        <div class="features"><span>Comunicados</span><span>Prioridades</span><span>Roles</span></div>
-      </div>
-      <div class="modulo-card">
-        <div class="emoji">⚙️</div>
-        <h3>Configuración</h3>
-        <div class="status">En producción</div>
-        <p>Gestión de frentes de trabajo, tipos de mantenimiento, alertas email vía Resend y umbrales.</p>
-        <div class="features"><span>Resend</span><span>Umbrales</span><span>Frentes</span></div>
-      </div>
-      <div class="modulo-card">
-        <div class="emoji">💰</div>
-        <h3>Facturación</h3>
-        <div class="status">En producción</div>
-        <p>Facturas electrónicas, recibos de caja, notas crédito/débito y cartera con aging por rangos.</p>
-        <div class="features"><span>Facturas</span><span>Recibos</span><span>Notas</span><span>Cartera aging</span>
-        </div>
-      </div>
-      <div class="modulo-card">
-        <div class="emoji">📒</div>
-        <h3>Contabilidad</h3>
-        <div class="status">En producción</div>
-        <p>Plan Único de Cuentas colombiano, comprobantes, asientos contables y estados financieros completos.</p>
-        <div class="features"><span>PUC</span><span>Asientos</span><span>Balance</span><span>PyG</span></div>
-      </div>
-      <div class="modulo-card">
-        <div class="emoji">🧾</div>
-        <h3>Nómina</h3>
-        <div class="status">En producción</div>
-        <p>Liquidación de nómina, seguridad social, parafiscales, prestaciones sociales y recibo descargable.</p>
-        <div class="features"><span>Liquidación</span><span>S. Social</span><span>Prestaciones</span><span>Recibo
-            PDF</span></div>
-      </div>
-    </div>
-  </section>
 
-  <!-- ═══════════════ ARQUITECTURA ═══════════════ -->
-  <section class="section section-white" style="padding-bottom: 0;">
-    <div class="section-header">
-      <span class="section-tag">Arquitectura</span>
-      <h2>Diseñada para durar</h2>
-      <p>Tecnología moderna que garantiza rendimiento, seguridad y escalabilidad.</p>
-    </div>
-  </section>
-
-  <div class="arquitectura-block" style="margin-bottom: 5rem;">
-    <h2>Stack <span>tecnológico</span></h2>
-    <p>Next.js 16 + Supabase + Tailwind CSS 4 — un ecosistema probado y en constante evolución.</p>
-    <div class="arquitectura-code">
-      <span class="comment"># ── Frontend ──</span><br>
-      <span class="highlight">Framework:</span> Next.<span class="key">js</span> <span class="string">16</span> (App
-      Router · React <span class="string">19</span>)<br>
-      <span class="highlight">UI:</span> Tailwind CSS <span class="string">4</span> · shadcn/ui · Lucide Icons ·
-      Recharts · Leaflet<br>
-      <span class="highlight">Estado:</span> Context API (Theme · Role · Alert · Toast)<br><br>
-      <span class="comment"># ── Backend ──</span><br>
-      <span class="highlight">Base de datos:</span> PostgreSQL <span class="string">15</span> (Supabase)<br>
-      <span class="highlight">Auth:</span> Supabase Auth (Row Level Security · Roles admin/user)<br>
-      <span class="highlight">API:</span> Server Actions · Route Handlers · Edge Functions<br>
-      <span class="highlight">Storage:</span> Supabase Storage (fotos · documentos)<br><br>
-      <span class="comment"># ── Calidad ──</span><br>
-      <span class="highlight">Tests:</span> Vitest · React Testing Library<br>
-      <span class="highlight">Validación:</span> Zod schemas por módulo<br>
-      <span class="highlight">Despliegue:</span> Vercel (CI/CD automático · Edge Network)<br>
-      <span class="highlight">Notificaciones:</span> Resend (email transaccional)
+    <div class="meta">
+      <span><strong>Cliente:</strong> Serviequipos Mantenimiento Ltda. · NIT 832.005.736-3</span>
+      <span><strong>Fecha:</strong> Diciembre 2026</span>
+      <span><strong>Desarrollador:</strong> Cristhian Camilo Avellaneda Clavijo</span>
     </div>
   </div>
+</header>
 
-  <!-- ═══════════════ SEGURIDAD ═══════════════ -->
-  <section class="section section-white">
-    <div class="section-header">
-      <span class="section-tag">Seguridad</span>
-      <h2>Protegemos tus datos</h2>
-      <p>Cada capa de la plataforma está diseñada con seguridad desde su arquitectura.</p>
+<!-- NOVEDADES -->
+<section class="sec oscuro" id="novedades">
+  <div class="sec-in">
+    <div class="cab aparecer">
+      <span class="etiqueta">Nuevo en la versión 3.0</span>
+      <h2>De funcional a lista para operar en serio</h2>
+      <p>Entre junio y diciembre de 2026 la plataforma pasó por una auditoría completa: se cerraron riesgos de seguridad, se corrigieron errores y se dejó lista para crecer.</p>
     </div>
-    <div class="seguridad-list">
-      <div class="seguridad-item">
-        <div class="check">✓</div>
-        <div>
-          <h4>Autenticación segura</h4>
-          <p>Supabase Auth con sesiones JWT, refresh tokens y protección contra CSRF.</p>
-        </div>
-      </div>
-      <div class="seguridad-item">
-        <div class="check">✓</div>
-        <div>
-          <h4>Row Level Security</h4>
-          <p>Políticas a nivel de fila en PostgreSQL: cada usuario accede solo a sus datos autorizados.</p>
-        </div>
-      </div>
-      <div class="seguridad-item">
-        <div class="check">✓</div>
-        <div>
-          <h4>Server Actions</h4>
-          <p>Toda operación de escritura se ejecuta del lado del servidor, nunca expone lógica al cliente.</p>
-        </div>
-      </div>
-      <div class="seguridad-item">
-        <div class="check">✓</div>
-        <div>
-          <h4>HTTPS + Edge Network</h4>
-          <p>Despliegue en Vercel con CDN global, cifrado TLS y mitigación DDoS incluida.</p>
-        </div>
-      </div>
-      <div class="seguridad-item">
-        <div class="check">✓</div>
-        <div>
-          <h4>Validación con Zod</h4>
-          <p>Schemas de validación estrictos en cada operación de entrada y salida de datos.</p>
-        </div>
-      </div>
-      <div class="seguridad-item">
-        <div class="check">✓</div>
-        <div>
-          <h4>Storage seguro</h4>
-          <p>Archivos y documentos almacenados en Supabase Storage con políticas de acceso granulares.</p>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ═══════════════ MEJORAS ═══════════════ -->
-  <section class="section section-gray">
-    <div class="section-header">
-      <span class="section-tag">Mejoras continuas</span>
-      <h2>Evolución constante</h2>
-      <p>La plataforma se ha fortalecido con mejoras continuas en todos los frentes.</p>
-    </div>
-    <div style="max-width: 680px; margin: 0 auto;">
-      <div class="mejoras-timeline">
-        <div class="mejora-item">
-          <h4>🏆 Dark Mode Premium</h4>
-          <p>Modo oscuro inspirado en Linear.app y Vercel, con toggle persistente y contraste óptimo.</p>
-        </div>
-        <div class="mejora-item">
-          <h4>📋 Checklist Diario de Maquinaria</h4>
-          <p>15 ítems de inspección diaria con historial expandible por operador y fechas.</p>
-        </div>
-        <div class="mejora-item">
-          <h4>⚡ Optimización de rendimiento</h4>
-          <p>Server Actions, eliminación de código defensivo redundante y consultas sin límites arbitrarios.</p>
-        </div>
-        <div class="mejora-item">
-          <h4>✅ Confirmaciones con modal</h4>
-          <p>Eliminaciones protegidas con modal Tailwind consistente en lugar de window.confirm().</p>
-        </div>
-        <div class="mejora-item">
-          <h4>🧪 Suite de tests</h4>
-          <p>Tests unitarios para aceite, maquinaria, facturación, nómina, auditoría y órdenes de mantenimiento.</p>
-        </div>
-        <div class="mejora-item">
-          <h4>🔧 Umbrales configurables</h4>
-          <p>Alertas con parámetros ajustables desde la interfaz de configuración.</p>
-        </div>
-        <div class="mejora-item">
-          <h4>📱 Responsive completo</h4>
-          <p>Sidebar como overlay en mobile, safe-area en dispositivos modernos, tipografía adaptativa.</p>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ═══════════════ BENEFICIOS ═══════════════ -->
-  <section class="section section-white">
-    <div class="section-header">
-      <span class="section-tag">¿Por qué esta plataforma?</span>
-      <h2>Lo que obtienes</h2>
-    </div>
-    <div class="beneficios-grid">
-      <div class="beneficio-item">
-        <h3>🔗 Todo en un solo lugar</h3>
-        <p>Olvídate de tener 5 sistemas distintos. Una plataforma unifica tu operación, tu gente y tus finanzas.</p>
-      </div>
-      <div class="beneficio-item">
-        <h3>📱 Acceso desde cualquier lado</h3>
-        <p>Diseño responsive y formularios QR para registro en campo desde el celular del operario.</p>
-      </div>
-      <div class="beneficio-item">
-        <h3>🔮 Alertas inteligentes</h3>
-        <p>El sistema te avisa antes de que algo venza: documentos, mantenimientos, condiciones críticas.</p>
-      </div>
-      <div class="beneficio-item">
-        <h3>📊 Toma decisiones con datos</h3>
-        <p>Dashboard, estados financieros, cartera aging, cumplimiento de auditorías: información a un clic.</p>
-      </div>
-      <div class="beneficio-item">
-        <h3>🔒 Tus datos seguros</h3>
-        <p>RLS de Supabase, JWT, HTTPS, validación Zod. Cada capa protegida desde el diseño.</p>
-      </div>
-      <div class="beneficio-item">
-        <h3>🚀 Sin límites de crecimiento</h3>
-        <p>Arquitectura serverless en Vercel + Supabase. Escala automáticamente con tu negocio.</p>
-      </div>
-    </div>
-  </section>
-
-  <!-- ═══════════════ PRECIOS ═══════════════ -->
-  <section class="section section-gray" id="precios">
-    <div class="section-header centered">
-      <span class="section-tag">Inversión</span>
-      <h2>Planes para cada necesidad</h2>
-      <p>Una plataforma completa, flexible y con soporte continuo. Elige el plan ideal para tu empresa.</p>
-    </div>
-
-    <div class="precios-grid">
-
-      <!-- Plan Básico ⭐ RECOMENDADO -->
-      <div class="precio-card featured">
-        <div class="badge">⭐ Más popular</div>
-        <div class="plan-name">Básico</div>
-        <div class="price">$12.500.000 <small>/ único</small></div>
-        <div class="price-desc">Núcleo operativo completo para empezar</div>
-        <div class="divider"></div>
+    <div class="novedades">
+      <div class="nov aparecer">
+        <div class="ico">🛡️</div>
+        <h3>Seguridad de nivel empresarial</h3>
+        <p>Cada dato se protege en la propia base de datos, no solo en la pantalla.</p>
         <ul>
-          <li>Hasta 5 usuarios concurrentes</li>
-          <li>Dashboard, Trabajadores, Maquinaria, Vehículos</li>
-          <li>Mantenimiento con QR y Órdenes de Mantenimiento</li>
-          <li>Turnos A/B/C con asistencia diaria</li>
-          <li>Alertas y notificaciones automáticas</li>
-          <li>Checklist diario de maquinaria</li>
-          <li>Auditorías de cumplimiento</li>
-          <li>Instalación y configuración completa</li>
-          <li>Capacitación del equipo (2 sesiones virtuales)</li>
-          <li>3 meses de soporte técnico</li>
+          <li>194 reglas de acceso por fila (RLS)</li>
+          <li>Todas las escrituras validadas en el servidor</li>
+          <li>Límite de intentos contra ataques al inicio de sesión</li>
         </ul>
-        <button class="cta-card">Elegir plan</button>
       </div>
-
-      <!-- Plan Profesional -->
-      <div class="precio-card">
-        <div class="plan-name">Profesional</div>
-        <div class="price">$28.000.000 <small>/ único</small></div>
-        <div class="price-desc">Plataforma completa con módulos financieros</div>
-        <div class="divider"></div>
+      <div class="nov aparecer">
+        <div class="ico">👥</div>
+        <h3>Roles y privacidad</h3>
+        <p>El administrador ve y edita todo. El usuario solo consulta, sin acceso a datos personales.</p>
         <ul>
-          <li>Hasta 15 usuarios concurrentes</li>
-          <li><strong>Todos los 18 módulos</strong> operativos y financieros</li>
-          <li>Facturación con cartera aging completa</li>
-          <li>Contabilidad colombiana (PUC, asientos, balance, PyG)</li>
-          <li>Nómina con liquidación, seguridad social y prestaciones</li>
-          <li>Ubicación GPS con mapa Leaflet interactivo</li>
-          <li>Dark Mode premium + responsive mobile</li>
-          <li>Hosting en Vercel (CDN global) — 1 año incluido</li>
-          <li>6 meses de soporte técnico prioritario</li>
-          <li>Actualizaciones gratuitas durante el primer año</li>
+          <li>Cédula, salud y contacto solo para el administrador</li>
+          <li>Salarios y cuentas bancarias en tablas aisladas</li>
+          <li>Finanzas y nómina bloqueadas para usuarios</li>
         </ul>
-        <button class="cta-card">Elegir plan</button>
       </div>
-
-      <!-- Plan Enterprise -->
-      <div class="precio-card">
-        <div class="plan-name">Enterprise</div>
-        <div class="price">Desde $48.000.000 <small></small></div>
-        <div class="price-desc">Personalización completa + soporte dedicado</div>
-        <div class="divider"></div>
+      <div class="nov aparecer">
+        <div class="ico">💾</div>
+        <h3>Copias de seguridad diarias</h3>
+        <p>Cada noche se respalda automáticamente toda la información y todos los archivos.</p>
         <ul>
-          <li>Usuarios ilimitados</li>
-          <li>Todos los módulos del plan Profesional</li>
-          <li>Personalización de módulos a tu medida</li>
-          <li>Desarrollo de nuevos módulos</li>
-          <li>Integraciones con otros sistemas (API REST)</li>
-          <li>Base de datos dedicada en Supabase</li>
-          <li>SLA de disponibilidad 99.9%</li>
-          <li>Soporte técnico 24/7</li>
-          <li>Capacitación presencial del equipo</li>
-          <li>Hosting gestionado incluido</li>
+          <li>Cifradas con AES-256</li>
+          <li>Se guarda el último mes de copias</li>
+          <li>Guía probada para restaurar</li>
         </ul>
-        <button class="cta-card">Solicitar cotización</button>
+      </div>
+      <div class="nov aparecer">
+        <div class="ico">📱</div>
+        <h3>QR de cabina en cada máquina</h3>
+        <p>El operador escanea desde su celular, sin usuario ni contraseña.</p>
+        <ul>
+          <li>Checklist diario y registro de turno</li>
+          <li>Tanqueo y cambio de aceite y filtros</li>
+          <li>Rechaza equipos dados de baja</li>
+        </ul>
+      </div>
+      <div class="nov aparecer">
+        <div class="ico">🧾</div>
+        <h3>Finanzas sin descuadres</h3>
+        <p>Facturas, pagos y comprobantes se guardan en una sola operación: todo o nada.</p>
+        <ul>
+          <li>Débitos iguales a créditos, siempre</li>
+          <li>Cartera con el saldo real después de abonos y notas</li>
+          <li>Numeración dentro del rango de la resolución DIAN</li>
+        </ul>
+      </div>
+      <div class="nov aparecer">
+        <div class="ico">✅</div>
+        <h3>Calidad verificable</h3>
+        <p>El código se revisa solo en cada cambio, antes de llegar a producción.</p>
+        <ul>
+          <li>273 pruebas automáticas pasando</li>
+          <li>0 errores y 0 advertencias de calidad</li>
+          <li>Fechas siempre en hora de Colombia</li>
+        </ul>
       </div>
     </div>
+  </div>
+</section>
 
-    <div class="precio-note">
-      <strong>💰 ¿Prefieres pago mensual?</strong> Todos los planes están disponibles en suscripción desde
-      <strong>$790.000/mes</strong> (plan Profesional). Incluye hosting, soporte y actualizaciones. Sin permanencia
-      mínima. <strong>Compara:</strong> Alegra y Siigo cuestan entre $90K y $300K/mes solo para contabilidad y
-      facturación; aquí obtienes 18 módulos por menos del doble.
+<!-- MÓDULOS -->
+<section class="sec gris" id="modulos">
+  <div class="sec-in">
+    <div class="cab aparecer">
+      <span class="etiqueta">Cobertura</span>
+      <h2>17 módulos, de la obra a los estados financieros</h2>
+      <p>Cada área de la empresa trabaja sobre la misma información, sin duplicar datos entre sistemas.</p>
+    </div>
+    <div class="modulos">
+      <div class="mod aparecer"><div class="mod-top"><span>📊</span><span class="estado ok">En producción</span></div><h3>Panel principal</h3><p>Indicadores, gráficas, actividad reciente y próximos vencimientos.</p></div>
+      <div class="mod aparecer"><div class="mod-top"><span>👥</span><span class="estado ok">En producción</span></div><h3>Trabajadores</h3><p>Hoja de vida, documentos, historial laboral y exportación a PDF y Excel.</p></div>
+      <div class="mod aparecer"><div class="mod-top"><span>🚜</span><span class="estado ok">En producción</span></div><h3>Maquinaria</h3><p>Fotos, documentos, operador asignado, horómetros y checklist diario.</p></div>
+      <div class="mod aparecer"><div class="mod-top"><span>🚛</span><span class="estado ok">En producción</span></div><h3>Vehículos</h3><p>Flota con SOAT, tarjeta de propiedad, mantenimientos y alertas.</p></div>
+      <div class="mod aparecer"><div class="mod-top"><span>🛢️</span><span class="estado ok">En producción</span></div><h3>Aceite y filtros</h3><p>Registro por QR y avisos automáticos según horas de uso.</p></div>
+      <div class="mod aparecer"><div class="mod-top"><span>📋</span><span class="estado ok">En producción</span></div><h3>Órdenes de mantenimiento</h3><p>Preventivas y correctivas, con código automático, prioridad y estado.</p></div>
+      <div class="mod aparecer"><div class="mod-top"><span>🕐</span><span class="estado ok">En producción</span></div><h3>Turnos y asistencia</h3><p>Turnos A, B y C por semana y por frente de trabajo.</p></div>
+      <div class="mod aparecer"><div class="mod-top"><span>✅</span><span class="estado ok">En producción</span></div><h3>Auditorías</h3><p>Cumplimiento ponderado en 6 categorías, por frente.</p></div>
+      <div class="mod aparecer"><div class="mod-top"><span>🔔</span><span class="estado ok">En producción</span></div><h3>Alertas</h3><p>Documentos y mantenimientos vencidos o por vencer.</p></div>
+      <div class="mod aparecer"><div class="mod-top"><span>📅</span><span class="estado ok">En producción</span></div><h3>Calendario</h3><p>Vencimientos y cumpleaños, por mes y por año.</p></div>
+      <div class="mod aparecer"><div class="mod-top"><span>📢</span><span class="estado ok">En producción</span></div><h3>Anuncios</h3><p>Comunicados internos con prioridad y vigencia.</p></div>
+      <div class="mod aparecer"><div class="mod-top"><span>💰</span><span class="estado ok">En producción</span></div><h3>Facturación</h3><p>Facturas con descuentos e IVA, recibos de caja, notas crédito y débito, cartera por edades.</p></div>
+      <div class="mod aparecer"><div class="mod-top"><span>📒</span><span class="estado ok">En producción</span></div><h3>Contabilidad</h3><p>PUC colombiano, comprobantes, balance general, balance de prueba y estado de resultados.</p></div>
+      <div class="mod aparecer"><div class="mod-top"><span>🧾</span><span class="estado ok">En producción</span></div><h3>Nómina</h3><p>Liquidación, novedades, seguridad social, prestaciones y recibo de pago.</p></div>
+      <div class="mod aparecer"><div class="mod-top"><span>⚙️</span><span class="estado ok">En producción</span></div><h3>Configuración y usuarios</h3><p>Frentes de trabajo, umbrales de alertas, roles y perfil propio.</p></div>
+      <div class="mod aparecer"><div class="mod-top"><span>💾</span><span class="estado ok">En producción</span></div><h3>Respaldo automático</h3><p>Copia diaria cifrada de la base de datos y de todos los archivos.</p></div>
+      <div class="mod aparecer"><div class="mod-top"><span>📍</span><span class="estado base">Base lista</span></div><h3>Ubicación</h3><p>Mapa interactivo ya construido. Para mostrar posiciones reales falta conectar el GPS (ver hoja de ruta).</p></div>
+    </div>
+    <div class="leyenda">
+      <span><span class="estado ok">En producción</span> funciona hoy con datos reales</span>
+      <span><span class="estado base">Base lista</span> pantalla construida, falta la fuente de datos</span>
+    </div>
+  </div>
+</section>
+
+<!-- SEGURIDAD -->
+<section class="sec" id="seguridad">
+  <div class="sec-in">
+    <div class="cab aparecer">
+      <span class="etiqueta">Seguridad</span>
+      <h2>Protegida por diseño, no por casualidad</h2>
+      <p>Medidas comprobadas en la base de datos de producción, no solo descritas en papel.</p>
+    </div>
+    <div class="seg">
+      <div class="seg-it aparecer"><div class="ck">✓</div><div><h4>Acceso controlado en la base de datos</h4><p>Aunque alguien manipule la pantalla, la base de datos solo entrega lo que su rol permite.</p></div></div>
+      <div class="seg-it aparecer"><div class="ck">✓</div><div><h4>Escrituras solo desde el servidor</h4><p>Crear, editar y borrar pasa por el servidor, que valida cada campo antes de guardar.</p></div></div>
+      <div class="seg-it aparecer"><div class="ck">✓</div><div><h4>Datos personales aislados</h4><p>Cédulas, salarios y cuentas bancarias en tablas que solo ve el administrador.</p></div></div>
+      <div class="seg-it aparecer"><div class="ck">✓</div><div><h4>Inicio de sesión protegido</h4><p>Límite de intentos por equipo y por cuenta, y registro público cerrado.</p></div></div>
+      <div class="seg-it aparecer"><div class="ck">✓</div><div><h4>Archivos privados</h4><p>Documentos de empleados y vehículos solo con sesión iniciada; subir y borrar, solo el administrador.</p></div></div>
+      <div class="seg-it aparecer"><div class="ck">✓</div><div><h4>Nada se pierde</h4><p>Los equipos y empleados dados de baja quedan inactivos con todo su historial, y hay copia diaria cifrada.</p></div></div>
+      <div class="seg-it aparecer"><div class="ck">✓</div><div><h4>Historial de cambios</h4><p>Registro de quién cambió qué, con los datos sensibles ocultos.</p></div></div>
+      <div class="seg-it aparecer"><div class="ck">✓</div><div><h4>Cifrado de extremo a extremo</h4><p>HTTPS obligatorio, cabeceras de seguridad y librerías sin vulnerabilidades conocidas.</p></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- VALORACIÓN -->
+<section class="sec gris" id="valor">
+  <div class="sec-in">
+    <div class="cab aparecer">
+      <span class="etiqueta">Valoración</span>
+      <h2>¿Cuánto cuesta construir esto desde cero?</h2>
+      <p>Estimación de las horas que necesitaría un desarrollador full-stack senior para llegar al nivel actual: diseño, código, base de datos, pruebas y despliegue. Se basa en el tamaño real del sistema: 36.000 líneas de código, 6.600 de SQL y 53 tablas.</p>
     </div>
 
-    <!-- ════════════ COMPARATIVA ════════════ -->
-    <div class="comparativa-wrap">
+    <div class="valor-grid">
+      <div class="tabla-horas aparecer" id="tablaHoras"></div>
+
+      <aside class="calc aparecer">
+        <h3>Valor de reposición</h3>
+        <div class="grande num" id="valorTotal">$0</div>
+        <div class="sub" id="valorDetalle"></div>
+        <hr>
+        <label for="tarifa">Tarifa por hora <b class="num" id="tarifaTxt"></b></label>
+        <input type="range" id="tarifa" min="60000" max="150000" step="5000" value="90000">
+        <hr>
+        <div class="lineas">
+          <div><span>Horas estimadas</span><b class="num" id="hTotal"></b></div>
+          <div><span>Tiempo de una persona</span><b id="meses"></b></div>
+          <div><span>Plan Integral</span><b class="num">$39.000.000</b></div>
+          <div><span>Ahorro frente a construirla</span><b class="num" id="ahorro" style="color:#22C55E"></b></div>
+        </div>
+        <p class="nota">Tarifa de referencia: $90.000 por hora, un valor medio para un desarrollador full-stack senior independiente en Colombia. Mueve la barra para ver el valor con otra tarifa. Las horas son una estimación por módulo; un proyecto así suele moverse entre 1.150 y 1.500 horas.</p>
+      </aside>
+    </div>
+
+    <div class="comp aparecer">
       <table>
-        <thead>
-          <tr>
-            <th>Producto</th>
-            <th>Inversión inicial</th>
-            <th>Costo mensual</th>
-            <th>Módulos incluidos</th>
-          </tr>
-        </thead>
+        <thead><tr><th>Alternativa</th><th>Costo inicial</th><th>Tiempo hasta usarla</th><th>Hecha para Serviequipos</th></tr></thead>
         <tbody>
-          <tr class="highlight-row">
-            <td><strong>⚡ Nuestra plataforma</strong></td>
-            <td>$28.000.000</td>
-            <td>$790.000</td>
-            <td><strong>18 módulos</strong></td>
-          </tr>
-          <tr>
-            <td>Desarrollo a la medida (agencia)</td>
-            <td>$80M — $200M</td>
-            <td>—</td>
-            <td>8-12 meses de espera</td>
-          </tr>
-          <tr>
-            <td>Alegra (Contab + Fact)</td>
-            <td>$0</td>
-            <td>$90K — $250K</td>
-            <td>2 módulos</td>
-          </tr>
-          <tr>
-            <td>Siigo (Contab + Nómina)</td>
-            <td>$0</td>
-            <td>$100K — $300K</td>
-            <td>2-3 módulos</td>
-          </tr>
-          <tr>
-            <td>SAP Business One</td>
-            <td>$30M — $80M</td>
-            <td>$2M+ / usuario</td>
-            <td>ERP completo</td>
-          </tr>
+          <tr class="yo"><td>⚡ Esta plataforma (Plan Integral)</td><td>$39.000.000</td><td>Inmediato: ya está en producción</td><td>Sí, 17 módulos</td></tr>
+          <tr><td>Contratar un desarrollador senior</td><td id="compDev">≈ $120.000.000</td><td>8 a 9 meses</td><td>Sí, al terminar</td></tr>
+          <tr><td>Agencia de software</td><td>Mayor que el anterior (equipo + margen)</td><td>6 a 12 meses</td><td>Sí, al terminar</td></tr>
+          <tr><td>Combinar programas comerciales (contabilidad, nómina, flota)</td><td>Bajo, pero con mensualidad por programa y por usuario</td><td>Semanas</td><td>No: datos repartidos en varios sistemas, sin QR de cabina ni auditorías</td></tr>
         </tbody>
       </table>
     </div>
+  </div>
+</section>
 
-    <div class="precio-note dark">
-      <strong>⚡ Valor real:</strong> Construir esta plataforma desde cero en una agencia colombiana cuesta entre
-      <strong>$80 y $200 millones de pesos</strong> y toma de 6 a 12 meses. Nosotros ya lo hicimos, lo probamos y lo
-      tenemos en producción. Plataforma verificada: 186 pruebas pasando, 47 rutas compiladas sin errores, seguridad de
-      nivel empresarial (RLS, auditoría, control de accesos) y el 100% de los módulos operativos. No estás pagando por
-      código, estás pagando por <strong>años de trabajo, expertise y un sistema que ya funciona</strong>.
+<!-- INVERSIÓN -->
+<section class="sec" id="inversion">
+  <div class="sec-in">
+    <div class="cab centro aparecer">
+      <span class="etiqueta">Inversión</span>
+      <h2>Una fracción de lo que cuesta construirla</h2>
+      <p>Pago único por la implementación, más un acompañamiento mensual opcional para que la plataforma siga creciendo.</p>
     </div>
-  </section>
 
-  <!-- ═══════════════ CTA ═══════════════ -->
-  <section class="cta-section">
-    <div class="cta-content">
-      <h2>¿Listo para transformar tu gestión?</h2>
-      <p>Una plataforma probada, estable y en producción. Contáctanos para una demo personalizada.</p>
-      <button class="cta-button" onclick="window.print();">
-        📄 Descargar propuesta en PDF
-      </button>
-      <div class="cta-info">
-        <div><strong>Serviequipos Mantenimiento Ltda.</strong>Santa Rosa · Cauca</div>
-        <div><strong>Contacto</strong>Cristhian Camilo Avellaneda</div>
-        <div><strong>NIT</strong>832.005.736-3</div>
+    <div class="planes">
+      <div class="plan aparecer">
+        <div class="nom">Operativo</div>
+        <div class="precio num">$19.500.000 <small>pago único</small></div>
+        <div class="antes">Módulos de operación y personal</div>
+        <p class="desc">Para controlar equipos, personal y mantenimiento desde el primer día.</p>
+        <ul>
+          <li>Panel, trabajadores, maquinaria y vehículos</li>
+          <li>Mantenimiento, órdenes y QR de cabina</li>
+          <li>Turnos, asistencia y auditorías</li>
+          <li>Alertas, calendario y anuncios</li>
+          <li>Seguridad completa y roles</li>
+          <li>Copia de seguridad diaria</li>
+          <li>Capacitación: 2 sesiones</li>
+          <li>3 meses de soporte</li>
+        </ul>
+        <button class="cta" data-plan="Operativo">Solicitar este plan</button>
+      </div>
+
+      <div class="plan dest aparecer">
+        <div class="badge">★ Recomendado</div>
+        <div class="nom">Integral</div>
+        <div class="precio num">$39.000.000 <small>pago único</small></div>
+        <div class="antes"><s class="num" id="antesIntegral">$120.000.000</s>valor de construirla</div>
+        <span class="ahorro" id="ahorroBadge">Ahorro del 67 %</span>
+        <p class="desc">Toda la plataforma: operación, personal y finanzas en un solo sistema.</p>
+        <ul>
+          <li><strong>Los 17 módulos</strong>, incluido el de respaldo</li>
+          <li>Facturación, cartera y recibos de caja</li>
+          <li>Contabilidad: PUC, comprobantes y estados financieros</li>
+          <li>Nómina con seguridad social y prestaciones</li>
+          <li>Migración de datos iniciales: empleados, equipos y clientes</li>
+          <li>Capacitación: 4 sesiones (administrador y usuarios)</li>
+          <li>6 meses de soporte y correcciones</li>
+          <li>Código fuente y base de datos a nombre de la empresa</li>
+        </ul>
+        <button class="cta" data-plan="Integral">Solicitar este plan</button>
+      </div>
+
+      <div class="plan aparecer">
+        <div class="nom">Evolución</div>
+        <div class="precio num">$1.900.000 <small>/ mes</small></div>
+        <div class="antes">Complemento de cualquier plan</div>
+        <p class="desc">Para que la plataforma siga mejorando al ritmo de la empresa.</p>
+        <ul>
+          <li>20 horas de desarrollo al mes para mejoras o nuevos módulos</li>
+          <li>Infraestructura profesional incluida (hosting y base de datos)</li>
+          <li>Supervisión de las copias de seguridad</li>
+          <li>Actualizaciones de seguridad</li>
+          <li>Soporte en horario laboral, con respuesta en 1 día hábil</li>
+          <li>Sin permanencia mínima: se cancela con 30 días de aviso</li>
+        </ul>
+        <button class="cta" data-plan="Evolución">Solicitar este plan</button>
       </div>
     </div>
-  </section>
 
-  <div class="footer">
-    © 2026 Serviequipos Mantenimiento Ltda. · Plataforma Corporativa v2.0 · Todos los derechos reservados.
-    <br><small>Desarrollado con Next.js + Supabase + Tailwind CSS</small>
-  </div>
-
-  <!-- ═══════════════ MODAL CONTACTO ═══════════════ -->
-  <div class="modal-overlay" id="modalContacto">
-    <div class="modal-box">
-      <h3 id="modalTitle">📩 Solicitar plan</h3>
-      <p id="modalDesc">Déjanos tus datos y te contactaremos en menos de 24 horas.</p>
-      <input type="text" placeholder="Tu nombre" id="modalNombre">
-      <input type="email" placeholder="Correo electrónico" id="modalEmail">
-      <input type="tel" placeholder="Teléfono de contacto" id="modalTelefono">
-      <textarea placeholder="Cuéntanos sobre tu empresa y qué necesitas..." id="modalMensaje"></textarea>
-      <div class="modal-actions">
-        <button class="btn-secondary" onclick="cerrarModal()">Cancelar</button>
-        <button class="btn-primary" onclick="enviarSolicitud()">Enviar solicitud</button>
+    <div class="infra aparecer">
+      <div class="ico">☁️</div>
+      <div>
+        <h4>Costos de infraestructura, con transparencia</h4>
+        <p>Hoy la plataforma funciona en planes gratuitos, que sirven para pruebas. Para uso comercial se recomienda <strong>Vercel Pro (≈ US$20/mes)</strong> y <strong>Supabase Pro (≈ US$25/mes)</strong>. Supabase Pro trae copias restaurables con un clic y protección contra contraseñas filtradas. Además, un servicio de correo como Resend (gratis hasta 3.000 correos al mes) para recuperar contraseñas sin límite. <strong>Si contratas el plan Evolución, estos costos ya están incluidos.</strong></p>
       </div>
     </div>
   </div>
+</section>
 
-  <script>
-    let planSeleccionado = '';
+<!-- HOJA DE RUTA -->
+<section class="sec gris">
+  <div class="sec-in">
+    <div class="cab aparecer">
+      <span class="etiqueta">Hoja de ruta</span>
+      <h2>Lo que sigue</h2>
+      <p>Mejoras identificadas, con su esfuerzo estimado. Se pueden cubrir con las horas del plan Evolución o cotizar aparte.</p>
+    </div>
+    <div class="ruta">
+      <div class="paso aparecer"><span class="h">80 – 120 h</span><h4>Facturación electrónica DIAN</h4><p>Enviar las facturas a la DIAN (CUFE y XML) a través de un proveedor tecnológico autorizado. Hoy las facturas se manejan dentro de la plataforma.</p></div>
+      <div class="paso aparecer"><span class="h">30 – 40 h</span><h4>GPS real de los equipos</h4><p>Tomar la ubicación del celular del operador al escanear el QR, o conectar los rastreadores de cada máquina.</p></div>
+      <div class="paso aparecer"><span class="h">10 – 16 h</span><h4>Correo propio y alertas por email</h4><p>Avisos de vencimientos al correo y recuperación de contraseña sin límite por hora.</p></div>
+      <div class="paso aparecer"><span class="h">40 – 60 h</span><h4>App instalable para operadores</h4><p>Ícono en el celular, carga más rápida y registro aunque no haya señal en la obra.</p></div>
+    </div>
+  </div>
+</section>
 
-    function abrirModal(plan) {
-      planSeleccionado = plan;
-      document.getElementById('modalTitle').textContent = plan === 'Enterprise' ? '🏢 Solicitar cotización Enterprise' : '📩 Solicitar plan ' + plan;
-      document.getElementById('modalDesc').textContent = plan === 'Enterprise'
-        ? 'Cuéntanos las necesidades de tu empresa y te prepararemos una propuesta a la medida.'
-        : 'Déjanos tus datos y te contactaremos en menos de 24 horas para coordinar la implementación.';
-      document.getElementById('modalContacto').classList.add('open');
-      document.body.style.overflow = 'hidden';
-    }
+<!-- CIERRE -->
+<section class="sec oscuro cierre">
+  <div class="sec-in">
+    <h2>Ya está construida. <em>Solo falta usarla.</em></h2>
+    <p>Más de 1.300 horas de trabajo, en producción y protegidas, listas para tu operación desde hoy.</p>
+    <div class="acciones" style="display:flex;gap:.8rem;justify-content:center;flex-wrap:wrap">
+      <button class="btn btn-amarillo" data-plan="Integral">Quiero el plan Integral</button>
+      <button class="btn btn-borde" onclick="window.print()">📄 Descargar en PDF</button>
+    </div>
+    <div class="datos">
+      <div><strong>Serviequipos Mantenimiento Ltda.</strong>Santa Rosa · Cauca</div>
+      <div><strong>NIT</strong>832.005.736-3</div>
+      <div><strong>Desarrollo y soporte</strong>Cristhian Camilo Avellaneda Clavijo</div>
+    </div>
+  </div>
+</section>
 
-    function cerrarModal() {
-      document.getElementById('modalContacto').classList.remove('open');
-      document.body.style.overflow = '';
-    }
+<footer class="pie">
+  © 2026 Plataforma Corporativa Serviequipos · Versión 3.0 · Valores en pesos colombianos, sin IVA. Propuesta válida por 30 días.
+</footer>
 
-    function enviarSolicitud() {
-      const nombre = document.getElementById('modalNombre').value.trim();
-      const email = document.getElementById('modalEmail').value.trim();
-      const telefono = document.getElementById('modalTelefono').value.trim();
-      const mensaje = document.getElementById('modalMensaje').value.trim();
+<!-- MODAL -->
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="mTitulo">
+  <div class="modal-caja">
+    <h3 id="mTitulo">Solicitar plan</h3>
+    <p id="mDesc">Déjanos tus datos y te contactamos en menos de 24 horas.</p>
+    <input id="mNombre" type="text" placeholder="Nombre">
+    <input id="mCorreo" type="email" placeholder="Correo electrónico">
+    <input id="mTel" type="tel" placeholder="Teléfono (opcional)">
+    <textarea id="mMsg" placeholder="¿Qué necesitas?"></textarea>
+    <div class="err" id="mErr"></div>
+    <div class="modal-acc">
+      <button class="b1" onclick="cerrarModal()">Cancelar</button>
+      <button class="b2" onclick="enviar()">Preparar correo</button>
+    </div>
+  </div>
+</div>
 
-      if (!nombre || !email) {
-        alert('Por favor ingresa tu nombre y correo electrónico.');
-        return;
-      }
+<script>
+  // Estimación de horas por módulo (desarrollador full-stack senior)
+  const HORAS = [
+    ['Arquitectura, acceso y roles', 'Estructura, inicio de sesión, permisos, diseño adaptable y despliegue', 80],
+    ['Panel, alertas, calendario y anuncios', 'Indicadores, gráficas y avisos automáticos', 70],
+    ['Trabajadores y datos personales', 'Hoja de vida, documentos, historial y PDF', 90],
+    ['Maquinaria y checklist diario', 'Fotos, documentos, operador y horómetros', 90],
+    ['Vehículos', 'Flota, documentos y mantenimientos', 50],
+    ['Mantenimiento, órdenes y QR de cabina', 'Formularios públicos seguros desde el celular', 90],
+    ['Turnos y asistencia', 'Programación semanal por frente', 60],
+    ['Auditorías de cumplimiento', '6 categorías ponderadas', 40],
+    ['Ubicación (mapa)', 'Mapa interactivo', 20],
+    ['Facturación y cartera', 'Facturas, recibos, notas y operaciones transaccionales', 130],
+    ['Contabilidad', 'PUC, comprobantes y estados financieros', 110],
+    ['Nómina y prestaciones', 'Liquidación, seguridad social y recibos', 130],
+    ['Configuración, usuarios y perfil', 'Frentes, umbrales y roles', 30],
+    ['Exportación a Excel y PDF', 'Reportes descargables', 25],
+    ['Seguridad y endurecimiento', '194 reglas de acceso, 45 migraciones y auditoría', 120],
+    ['Calidad y pruebas', '273 pruebas, revisión automática y correcciones', 60],
+    ['Copias de seguridad y documentación', 'Respaldo cifrado y guía de restauración', 16],
+    ['Gestión, pruebas manuales y despliegues', 'Alrededor del 10 % del total', 119],
+  ];
+  const PRECIO_INTEGRAL = 39000000;
+  const totalHoras = HORAS.reduce((s, h) => s + h[2], 0);
+  const maxHoras = Math.max(...HORAS.map(h => h[2]));
+  const pesos = (n) => '$' + Math.round(n).toLocaleString('es-CO');
+  const millones = (n) => '$' + (n / 1e6).toLocaleString('es-CO', { maximumFractionDigits: 0 }) + ' millones';
 
-      const cuerpo = `*Nueva solicitud - Plan ${planSeleccionado}*\n\nNombre: ${nombre}\nEmail: ${email}\nTeléfono: ${telefono || 'No indicado'}\nMensaje: ${mensaje || 'Sin mensaje'}`;
-      window.location.href = `mailto:cristhianavellaneda@gmail.com?subject=${encodeURIComponent('Solicitud Plataforma Corporativa - Plan ' + planSeleccionado)}&body=${encodeURIComponent(cuerpo)}`;
+  // Tabla de horas
+  const tabla = document.getElementById('tablaHoras');
+  tabla.innerHTML = HORAS.map(([n, d, h]) => `
+    <div class="fila">
+      <div class="n">${n}<small>${d}</small></div>
+      <div class="h num">${h} h</div>
+      <div class="barra"><i data-w="${(h / maxHoras * 100).toFixed(1)}"></i></div>
+    </div>`).join('') +
+    `<div class="total-fila"><span>Total estimado</span><span class="num">${totalHoras.toLocaleString('es-CO')} horas</span></div>`;
 
-      cerrarModal();
-      alert('✅ Solicitud enviada. Te contactaremos pronto.');
-    }
+  // Calculadora
+  const tarifa = document.getElementById('tarifa');
+  function recalcular() {
+    const t = Number(tarifa.value);
+    const valor = totalHoras * t;
+    const ahorro = 1 - PRECIO_INTEGRAL / valor;
+    document.getElementById('tarifaTxt').textContent = pesos(t);
+    document.getElementById('valorTotal').textContent = pesos(valor);
+    document.getElementById('valorDetalle').textContent = `${totalHoras.toLocaleString('es-CO')} horas × ${pesos(t)}`;
+    document.getElementById('hTotal').textContent = totalHoras.toLocaleString('es-CO') + ' h';
+    document.getElementById('meses').textContent = '≈ ' + (totalHoras / 160).toLocaleString('es-CO', { maximumFractionDigits: 1 }) + ' meses';
+    document.getElementById('ahorro').textContent = pesos(valor - PRECIO_INTEGRAL) + ' (' + Math.round(ahorro * 100) + ' %)';
+    document.getElementById('antesIntegral').textContent = pesos(valor);
+    document.getElementById('ahorroBadge').textContent = 'Ahorro del ' + Math.round(ahorro * 100) + ' %';
+    document.getElementById('compDev').textContent = '≈ ' + millones(valor);
+  }
+  tarifa.addEventListener('input', recalcular);
+  recalcular();
 
-    document.getElementById('modalContacto').addEventListener('click', function (e) {
-      if (e.target === this) cerrarModal();
+  // Animación al aparecer
+  const obs = new IntersectionObserver((entradas) => {
+    entradas.forEach((e) => {
+      if (!e.isIntersecting) return;
+      e.target.classList.add('visible');
+      e.target.querySelectorAll('.barra i').forEach((b) => { b.style.width = b.dataset.w + '%'; });
+      obs.unobserve(e.target);
     });
+  }, { threshold: 0.12 });
+  document.querySelectorAll('.aparecer').forEach((el) => obs.observe(el));
+  window.addEventListener('beforeprint', () => {
+    document.querySelectorAll('.aparecer').forEach((el) => el.classList.add('visible'));
+    document.querySelectorAll('.barra i').forEach((b) => { b.style.width = b.dataset.w + '%'; });
+  });
 
-    document.querySelectorAll('.cta-card').forEach(function (btn, idx) {
-      const planes = ['Básico', 'Profesional', 'Enterprise'];
-      btn.addEventListener('click', function (e) {
-        e.preventDefault();
-        abrirModal(planes[idx]);
-      });
-    });
-  </script>
-
+  // Modal de solicitud (prepara un correo; no envía nada por sí solo)
+  let plan = '';
+  const modal = document.getElementById('modal');
+  document.querySelectorAll('[data-plan]').forEach((b) => b.addEventListener('click', () => {
+    plan = b.dataset.plan;
+    document.getElementById('mTitulo').textContent = 'Solicitar plan ' + plan;
+    document.getElementById('mErr').textContent = '';
+    modal.classList.add('abierto');
+    document.getElementById('mNombre').focus();
+  }));
+  function cerrarModal() { modal.classList.remove('abierto'); }
+  modal.addEventListener('click', (e) => { if (e.target === modal) cerrarModal(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') cerrarModal(); });
+  function enviar() {
+    const nombre = document.getElementById('mNombre').value.trim();
+    const correo = document.getElementById('mCorreo').value.trim();
+    if (!nombre || !/^\S+@\S+\.\S+$/.test(correo)) {
+      document.getElementById('mErr').textContent = 'Escribe tu nombre y un correo válido.';
+      return;
+    }
+    const tel = document.getElementById('mTel').value.trim() || 'No indicado';
+    const msg = document.getElementById('mMsg').value.trim() || 'Sin mensaje';
+    const cuerpo = `Plan: ${plan}\nNombre: ${nombre}\nCorreo: ${correo}\nTeléfono: ${tel}\n\n${msg}`;
+    window.location.href = 'mailto:cristhianavellaneda@gmail.com?subject=' +
+      encodeURIComponent('Plataforma Corporativa - Plan ' + plan) + '&body=' + encodeURIComponent(cuerpo);
+    cerrarModal();
+  }
+</script>
 </body>
-
 </html>
