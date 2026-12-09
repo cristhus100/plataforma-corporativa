@@ -11,11 +11,12 @@ La copia se cifra con AES-256 y se guarda **30 días** como artefacto del workfl
 
 ## Configuración (una sola vez)
 
-En GitHub: **Settings → Secrets and variables → Actions → New repository secret**. Hay que crear tres secretos:
+En GitHub: **Settings → Secrets and variables → Actions → New repository secret**. Hay que crear cuatro secretos:
 
 | Secreto | De dónde sale |
 |---|---|
-| `SUPABASE_DB_URL` | En Supabase: **Connect → Connection string → Session pooler**. Copia la URI y reemplaza `[YOUR-PASSWORD]` por la contraseña de la base de datos. Si no la recuerdas, cámbiala en **Project Settings → Database → Reset database password**; la aplicación no la usa, así que cambiarla no la afecta. Usa una contraseña de solo letras y números: los símbolos rompen la URI. |
+| `SUPABASE_DB_URL` | En Supabase: **Connect → Connection string → Session pooler**. Copia la URI **tal cual**, dejando `[YOUR-PASSWORD]` como está. |
+| `SUPABASE_DB_PASSWORD` | La contraseña de la base de datos, que puede tener símbolos. Si no la recuerdas, cámbiala en **Project Settings → Database → Reset database password**. La aplicación no la usa, así que cambiarla no la afecta. |
 | `SUPABASE_SERVICE_ROLE_KEY` | La misma clave `service_role` que está en Vercel (**Project Settings → API Keys**). |
 | `BACKUP_PASSPHRASE` | Una frase larga que inventes, de 20 caracteres o más. **Guárdala fuera de GitHub**, por ejemplo en un gestor de contraseñas: sin ella las copias no sirven, y si se pierde no se puede recuperar. |
 

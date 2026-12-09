@@ -6,7 +6,8 @@
 # registro no imprime datos. Sin la frase de BACKUP_PASSPHRASE no se puede abrir.
 #
 # Secretos necesarios (Settings → Secrets and variables → Actions):
-#   SUPABASE_DB_URL            cadena "Session pooler" con la contraseña de la base
+#   SUPABASE_DB_URL            cadena "Session pooler" tal cual la muestra Supabase
+#   SUPABASE_DB_PASSWORD       contraseña de la base (puede tener cualquier símbolo)
 #   SUPABASE_SERVICE_ROLE_KEY  la misma clave service_role que usa Vercel
 #   BACKUP_PASSPHRASE          frase larga para cifrar (guárdala fuera de GitHub)
 #
@@ -35,6 +36,7 @@ jobs:
     env:
       SUPABASE_URL: https://zpwsmeiqayopqdcxypff.supabase.co
       SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
       BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
 
@@ -43,6 +45,7 @@ jobs:
         run: |
           faltan=""
           [ -z "$SUPABASE_DB_URL" ] && faltan="$faltan SUPABASE_DB_URL"
+          [ -z "$SUPABASE_DB_PASSWORD" ] && faltan="$faltan SUPABASE_DB_PASSWORD"
           [ -z "$SUPABASE_SERVICE_ROLE_KEY" ] && faltan="$faltan SUPABASE_SERVICE_ROLE_KEY"
           [ -z "$BACKUP_PASSPHRASE" ] && faltan="$faltan BACKUP_PASSPHRASE"
           if [ -n "$faltan" ]; then
@@ -82,10 +85,15 @@ jobs:
           umask 077
           mkdir -p respaldo/db
           PGBIN=/usr/lib/postgresql/17/bin
+          # La contraseña va aparte (PGPASSWORD) para que los símbolos no rompan
+          # la URI: se quita de la cadena lo que haya entre usuario y @, sea
+          # [YOUR-PASSWORD] o una contraseña pegada ahí.
+          DB_URL=$(printf '%s' "$SUPABASE_DB_URL" | sed -E 's#^(postgres(ql)?://[^:/@]+):.*@#\1@#')
+          export PGPASSWORD="$SUPABASE_DB_PASSWORD"
           # Esquema public completo: tablas, datos, funciones, RLS y políticas
-          $PGBIN/pg_dump "$SUPABASE_DB_URL" --format=custom --no-owner --schema=public --file=respaldo/db/public.dump
+          $PGBIN/pg_dump "$DB_URL" --format=custom --no-owner --schema=public --file=respaldo/db/public.dump
           # Cuentas de acceso y lista de buckets (solo datos; esos esquemas los crea Supabase)
-          $PGBIN/pg_dump "$SUPABASE_DB_URL" --format=custom --data-only --table=auth.users --table=auth.identities --table=storage.buckets --file=respaldo/db/sistema.dump
+          $PGBIN/pg_dump "$DB_URL" --format=custom --data-only --table=auth.users --table=auth.identities --table=storage.buckets --file=respaldo/db/sistema.dump
           echo "Tablas con datos en public: $($PGBIN/pg_restore -l respaldo/db/public.dump | grep -c 'TABLE DATA')"
 
       - name: Descargar archivos de Storage
