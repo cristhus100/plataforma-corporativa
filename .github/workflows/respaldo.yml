@@ -1,0 +1,118 @@
+# Copia de seguridad diaria de Supabase: base de datos (esquema public y
+# cuentas de acceso) y todos los archivos de Storage.
+#
+# El repositorio es PÚBLICO: los artefactos los puede descargar cualquier
+# usuario de GitHub, así que la copia se cifra (AES-256) antes de subirla y el
+# registro no imprime datos. Sin la frase de BACKUP_PASSPHRASE no se puede abrir.
+#
+# Secretos necesarios (Settings → Secrets and variables → Actions):
+#   SUPABASE_DB_URL            cadena "Session pooler" con la contraseña de la base
+#   SUPABASE_SERVICE_ROLE_KEY  la misma clave service_role que usa Vercel
+#   BACKUP_PASSPHRASE          frase larga para cifrar (guárdala fuera de GitHub)
+#
+# Cómo restaurar: docs/RESPALDOS.md
+
+name: Respaldo
+
+on:
+  schedule:
+    - cron: '0 8 * * *' # 3:00 a. m. hora de Colombia
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: respaldo
+  cancel-in-progress: false
+
+jobs:
+  respaldo:
+    name: Copia cifrada de base de datos y archivos
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    env:
+      SUPABASE_URL: https://zpwsmeiqayopqdcxypff.supabase.co
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+
+    steps:
+      - name: Verificar secretos
+        run: |
+          faltan=""
+          [ -z "$SUPABASE_DB_URL" ] && faltan="$faltan SUPABASE_DB_URL"
+          [ -z "$SUPABASE_SERVICE_ROLE_KEY" ] && faltan="$faltan SUPABASE_SERVICE_ROLE_KEY"
+          [ -z "$BACKUP_PASSPHRASE" ] && faltan="$faltan BACKUP_PASSPHRASE"
+          if [ -n "$faltan" ]; then
+            echo "::error::Faltan secretos del repositorio:$faltan (ver docs/RESPALDOS.md)"
+            exit 1
+          fi
+          if [ ${#BACKUP_PASSPHRASE} -lt 20 ]; then
+            echo "::error::BACKUP_PASSPHRASE debe tener al menos 20 caracteres"
+            exit 1
+          fi
+
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'npm'
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      # La base es Postgres 17: pg_dump debe ser de la misma versión o mayor
+      - name: Instalar cliente de Postgres 17
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list > /dev/null
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client-17 > /dev/null
+          /usr/lib/postgresql/17/bin/pg_dump --version
+
+      - name: Volcar base de datos
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir -p respaldo/db
+          PGBIN=/usr/lib/postgresql/17/bin
+          # Esquema public completo: tablas, datos, funciones, RLS y políticas
+          $PGBIN/pg_dump "$SUPABASE_DB_URL" --format=custom --no-owner --schema=public --file=respaldo/db/public.dump
+          # Cuentas de acceso y lista de buckets (solo datos; esos esquemas los crea Supabase)
+          $PGBIN/pg_dump "$SUPABASE_DB_URL" --format=custom --data-only --table=auth.users --table=auth.identities --table=storage.buckets --file=respaldo/db/sistema.dump
+          echo "Tablas con datos en public: $($PGBIN/pg_restore -l respaldo/db/public.dump | grep -c 'TABLE DATA')"
+
+      - name: Descargar archivos de Storage
+        run: |
+          umask 077
+          node scripts/respaldo-storage.mjs respaldo/storage
+
+      - name: Empaquetar y cifrar
+        run: |
+          set -euo pipefail
+          umask 077
+          fecha=$(TZ=America/Bogota date +%Y-%m-%d)
+          echo "FECHA=$fecha" >> "$GITHUB_ENV"
+          tar -czf respaldo.tar.gz respaldo
+          printf '%s' "$BACKUP_PASSPHRASE" | gpg --batch --yes --quiet --pinentry-mode loopback --passphrase-fd 0 \
+            --symmetric --cipher-algo AES256 --output "respaldo-$fecha.tar.gz.gpg" respaldo.tar.gz
+          # Comprobar que se puede descifrar antes de subirla
+          printf '%s' "$BACKUP_PASSPHRASE" | gpg --batch --quiet --pinentry-mode loopback --passphrase-fd 0 \
+            --decrypt "respaldo-$fecha.tar.gz.gpg" | tar -tzf - > /dev/null
+          rm -rf respaldo respaldo.tar.gz
+          ls -l "respaldo-$fecha.tar.gz.gpg" | awk '{print "Tamaño cifrado: " $5 " bytes"}'
+
+      - name: Guardar copia (30 días)
+        uses: actions/upload-artifact@v4
+        with:
+          name: respaldo-${{ env.FECHA }}
+          path: respaldo-${{ env.FECHA }}.tar.gz.gpg
+          retention-days: 30
+          if-no-files-found: error
+          compression-level: 0

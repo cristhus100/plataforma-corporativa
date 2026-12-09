@@ -42,3 +42,8 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# copias de seguridad descargadas o descifradas (datos personales)
+/respaldo/
+/respaldo*.tar.gz
+*.gpg
