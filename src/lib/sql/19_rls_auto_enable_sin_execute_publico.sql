@@ -1,0 +1,11 @@
+-- =====================================================================
+-- 19 · rls_auto_enable(): quitar EXECUTE a PUBLIC / anon / authenticated
+-- =====================================================================
+-- Es la función del event trigger `ensure_rls` (ddl_command_end): activa RLS
+-- en toda tabla nueva de `public`. Es útil y se conserva. Por devolver
+-- `event_trigger` no se puede invocar directamente (riesgo real nulo), pero el
+-- advisor la marca por ser SECURITY DEFINER ejecutable por anon. El event
+-- trigger no necesita ese permiso para dispararse.
+-- Verificado: tras el REVOKE una tabla nueva sigue quedando con RLS y
+-- authenticated recibe "permission denied".
+REVOKE EXECUTE ON FUNCTION public.rls_auto_enable() FROM PUBLIC, anon, authenticated;
