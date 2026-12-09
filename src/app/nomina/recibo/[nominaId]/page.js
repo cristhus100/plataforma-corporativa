@@ -2,13 +2,15 @@
 
 export const dynamic = 'force-dynamic'
 
-import { useState, useEffect } from 'react';
+import { useState, useCallback } from 'react';
+import useCargaInicial from '@/hooks/useCargaInicial';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
 import { formatCOP, getTipoContratoLabel } from '@/lib/utils/nomina';
 import { Printer, Loader2, AlertTriangle, ArrowLeft, CircleCheck } from 'lucide-react';
-import { useToast } from '@/context/ToastContext';
+import { useToast } from '@/context/ToastContext';
+
 import { cedulaDe } from '@/lib/utils/trabajador';
 
 export default function ReciboPage() {
@@ -22,7 +24,7 @@ export default function ReciboPage() {
   const [nomina, setNomina] = useState(null);
   const [detalles, setDetalles] = useState([]);
 
-  const cargarDatos = async () => {
+  const cargarDatos = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
@@ -55,11 +57,9 @@ export default function ReciboPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [addToast, nominaId, supabase]);
 
-  useEffect(() => {
-    if (nominaId) cargarDatos();
-  }, [nominaId]);
+  useCargaInicial(cargarDatos, Boolean(nominaId));
 
   const calcularTotales = () => {
     const devengos = detalles.filter(d => d.tipo_registro === 'devengo');

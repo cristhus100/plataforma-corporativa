@@ -2,7 +2,8 @@
 
 export const dynamic = 'force-dynamic';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
+import { hoyColombia } from '@/lib/utils/fecha';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
@@ -16,7 +17,8 @@ import { FormSkeleton } from '@/components/ui/LoadingSkeleton';
 import { crearAsignacionesTurno } from '@/actions';
 import { getNombreCompleto, TURNOS } from '@/lib/utils/turnos';
 import { Users, ArrowLeft, Plus, Trash2, AlertCircle, Check } from 'lucide-react';
-import { useToast } from '@/context/ToastContext';
+import { useToast } from '@/context/ToastContext';
+
 import { cedulaDe } from '@/lib/utils/trabajador';
 
 export default function NuevaAsignacionPage() {
@@ -68,7 +70,7 @@ export default function NuevaAsignacionPage() {
         }
 
         // Fecha por defecto
-        const hoy = new Date().toISOString().split('T')[0];
+        const hoy = hoyColombia();
         setAsignaciones([{ trabajador_id: '', tipo_turno_id: tipos[0]?.id || '', fecha_inicio: hoy, fecha_fin: '', observaciones: '' }]);
       } catch (err) {
         console.error('Error cargando datos:', err);
@@ -79,7 +81,7 @@ export default function NuevaAsignacionPage() {
       }
     }
     cargarDatos();
-  }, []);
+  }, [addToast]);
 
   const handleChange = (index, field, value) => {
     const nuevas = [...asignaciones];

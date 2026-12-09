@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef, useCallback } from 'react';
+import useCargaInicial from '@/hooks/useCargaInicial';
 import { createClient } from '@/lib/supabase/client';
 import {
   calcularEstadoAceite,
@@ -105,11 +106,9 @@ export default function TabCambioAceite({ maquinariaId, maquinaria, onUpdate, is
     } finally {
       setLoading(false);
     }
-  }, [maquinariaId]);
+  }, [addToast, maquinariaId, supabase]);
 
-  useEffect(() => {
-    cargarLecturas();
-  }, [cargarLecturas]);
+  useCargaInicial(cargarLecturas);
 
   useEffect(() => {
     if (canvasRef.current && qrUrl) {

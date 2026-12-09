@@ -2,7 +2,9 @@
 
 export const dynamic = 'force-dynamic';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useCallback } from 'react';
+import { hoyColombia, sumarDias } from '@/lib/utils/fecha';
+import useCargaInicial from '@/hooks/useCargaInicial';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
 import {
@@ -44,7 +46,7 @@ export default function AsistenciaPage() {
   const [exito, setExito] = useState(null);
 
   // Fecha actual
-  const hoy = new Date().toISOString().split('T')[0];
+  const hoy = hoyColombia();
   const [fecha, setFecha] = useState(hoy);
   const [filtroTurno, setFiltroTurno] = useState('todos');
 
@@ -103,11 +105,9 @@ export default function AsistenciaPage() {
     } finally {
       setCargando(false);
     }
-  }, [fecha]);
+  }, [addToast, fecha]);
 
-  useEffect(() => {
-    cargarDatos();
-  }, [cargarDatos]);
+  useCargaInicial(cargarDatos);
 
   // Agrupar asignaciones por turno
   const asignacionesPorTurno = {};
@@ -181,9 +181,7 @@ export default function AsistenciaPage() {
   const totalEmpleados = asignaciones.length;
 
   const cambiarFecha = (dias) => {
-    const d = new Date(fecha + 'T12:00:00');
-    d.setDate(d.getDate() + dias);
-    setFecha(d.toISOString().split('T')[0]);
+    setFecha(sumarDias(fecha, dias));
   };
 
   return (

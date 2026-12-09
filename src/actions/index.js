@@ -1053,7 +1053,7 @@ export async function cambiarEstadoOrdenMantenimiento(id, nuevoEstado) {
 
     // Si se completa, registrar fecha de finalización
     if (nuevoEstado === 'completado') {
-      updateData.fecha_fin = new Date().toISOString().split('T')[0]
+      updateData.fecha_fin = hoyColombia()
     }
 
     const { error } = await supabase

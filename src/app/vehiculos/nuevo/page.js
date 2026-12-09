@@ -2,7 +2,8 @@
 
 export const dynamic = 'force-dynamic';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
+import FotoEquipo from '@/components/ui/FotoEquipo';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
@@ -153,7 +154,7 @@ export default function NuevoVehiculoPage() {
           <div className="flex items-center gap-4">
             {fotoPreview ? (
               <div className="relative">
-                <img src={fotoPreview} alt="Preview" className="w-24 h-24 rounded-lg object-cover border border-gray-200" />
+                <FotoEquipo src={fotoPreview} alt="Preview" ancho={96} alto={96} className="w-24 h-24 rounded-lg object-cover border border-gray-200" />
                 <button type="button" onClick={() => { setFotoFile(null); setFotoPreview(null); }}
                   className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-1"><X className="w-3 h-3" /></button>
               </div>

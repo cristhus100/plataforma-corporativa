@@ -14,7 +14,8 @@ import {
 } from '@/lib/supabase/turnos';
 import { getNombreCompleto, TURNOS } from '@/lib/utils/turnos';
 import { ArrowLeft, Save, AlertCircle, Check } from 'lucide-react';
-import { useToast } from '@/context/ToastContext';
+import { useToast } from '@/context/ToastContext';
+
 import { cedulaDe } from '@/lib/utils/trabajador';
 
 export default function EditarAsignacionPage() {
@@ -71,7 +72,7 @@ export default function EditarAsignacionPage() {
       }
     }
     cargarDatos();
-  }, [params.id]);
+  }, [addToast, params.id]);
 
   const handleChange = (field) => (e) => {
     setFormData(prev => ({ ...prev, [field]: e.target.value }));

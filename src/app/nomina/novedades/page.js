@@ -2,7 +2,8 @@
 
 export const dynamic = 'force-dynamic'
 
-import { useState, useEffect } from 'react';
+import { useState, useCallback } from 'react';
+import useCargaInicial from '@/hooks/useCargaInicial';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
 import { useRole } from '@/context/RoleContext';
@@ -12,7 +13,8 @@ import {
   CircleCheck, CircleX, Filter, X,
 } from 'lucide-react';
 import { exportarExcel } from '@/lib/utils/exportar'
-import { useToast } from '@/context/ToastContext';
+import { useToast } from '@/context/ToastContext';
+
 import { cedulaDe } from '@/lib/utils/trabajador';
 
 const ESTADO_BADGES = {
@@ -59,7 +61,7 @@ export default function NovedadesPage() {
   const [creando, setCreando] = useState(false);
   const [errorCrear, setErrorCrear] = useState(null);
 
-  const cargarDatosIniciales = async () => {
+  const cargarDatosIniciales = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
@@ -88,9 +90,9 @@ export default function NovedadesPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [addToast, supabase]);
 
-  useEffect(() => { cargarDatosIniciales(); }, []);
+  useCargaInicial(cargarDatosIniciales);
 
   const handleNuevoChange = (e) => {
     const { name, value } = e.target;

@@ -1,5 +1,7 @@
 'use client'
 
+import { hoyColombia } from '@/lib/utils/fecha'
+
 /**
  * Exportación de tablas a Excel (.xlsx, generador propio en xlsx-simple.js)
  * y CSV (sin librerías). Reemplaza a `xlsx` (SheetJS 0.18), que tenía
@@ -53,7 +55,7 @@ function descargar(blob, nombre) {
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
-const fechaArchivo = () => new Date().toISOString().slice(0, 10)
+const fechaArchivo = () => hoyColombia()
 
 /**
  * Exporta un arreglo de datos a Excel (.xlsx)

@@ -2,7 +2,9 @@
 
 export const dynamic = 'force-dynamic'
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback } from 'react';
+import { hoyColombia } from '@/lib/utils/fecha';
+import FotoEquipo from '@/components/ui/FotoEquipo';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
 import { fetchPaginated } from '@/lib/supabase/paginacion';
@@ -148,7 +150,7 @@ export default function VehiculosPage() {
       headStyles: { fillColor: [26, 26, 26] },
     })
 
-    doc.save(`vehiculos_${new Date().toISOString().split('T')[0]}.pdf`)
+    doc.save(`vehiculos_${hoyColombia()}.pdf`)
   }
 
   async function exportarExcelFn() {
@@ -295,7 +297,7 @@ export default function VehiculosPage() {
                     <td className="px-4 py-3">
                       <Link href={`/vehiculos/${v.id}`}>
                         {v.foto_url ? (
-                          <img src={v.foto_url} alt={v.nombre} className="h-12 w-12 rounded-lg object-cover border border-gray-200" />
+                          <FotoEquipo src={v.foto_url} alt={v.nombre} ancho={48} alto={48} className="h-12 w-12 rounded-lg object-cover border border-gray-200" />
                         ) : (
                           <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-gray-100 border border-gray-200">
                             <ImageOff className="h-5 w-5 text-gray-400" />

@@ -2,7 +2,8 @@
 
 export const dynamic = 'force-dynamic'
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
+import { hoyColombia } from '@/lib/utils/fecha';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
 import { useRole } from '@/context/RoleContext';
@@ -24,9 +25,9 @@ export default function PyGPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [fechaDesde, setFechaDesde] = useState(
-    new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString().split('T')[0]
+    `${hoyColombia().slice(0, 7)}-01`
   );
-  const [fechaHasta, setFechaHasta] = useState(new Date().toISOString().split('T')[0]);
+  const [fechaHasta, setFechaHasta] = useState(hoyColombia());
   const [data, setData] = useState({ ingresos: [], gastos: [] });
   const [totales, setTotales] = useState({ ingresos: 0, gastos: 0 });
   const [consultado, setConsultado] = useState(false);

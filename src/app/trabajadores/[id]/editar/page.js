@@ -172,7 +172,7 @@ export default function EditarTrabajadorPage() {
     if (trabajadorId) {
       cargarDatos();
     }
-  }, [trabajadorId]);
+  }, [addToast, supabase, trabajadorId]);
 
   function limpiarDatos(data) {
     const camposFecha = ['fecha_nacimiento', 'fecha_ingreso'];

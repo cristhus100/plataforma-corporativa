@@ -1,6 +1,7 @@
 'use client'
 
-import { useState, useEffect, useMemo, useRef } from 'react'
+import { useState, useMemo, useCallback } from 'react'
+import useCargaInicial from '@/hooks/useCargaInicial';
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 import { getDatosAuditoria } from '@/lib/supabase/auditoria'
@@ -49,7 +50,6 @@ export default function Dashboard() {
   const [loading, setLoading] = useState(true)
   // Momento de referencia para los 'hace X min' de la actividad reciente
   const [ahora] = useState(() => Date.now())
-  const fetchedRef = useRef(false)
   const [dashboardData, setDashboardData] = useState({
     stats: { trabajadores: 0, maquinaria: 0, vehiculos: 0, ubicacion: 0, facturacion: 0, cuentas: 0, nominaPendientes: 0, carteraVencida: 0 },
     maquinariaPorEstado: [],
@@ -64,7 +64,7 @@ export default function Dashboard() {
   // ─── FASE 1: Rápida ────────────────────────────────────────────────
   // Stats básicos, estado de maquinaria, empleados por depto,
   // timeline de actividad, próximas órdenes, alertas críticas
-  async function fetchFaseRapida() {
+  const fetchFaseRapida = useCallback(async () => {
     const [
       { count: trabCount },
       maqRes,
@@ -195,10 +195,10 @@ export default function Dashboard() {
       alertasDocumentos: alertasTrabRes.data || [],
       alertasVehiculos: alertasVehRes.data || [],
     }))
-  }
+  }, [supabase]);
 
   // ─── FASE 2: Auditoría ─────────────────────────────────────────────
-  async function fetchFaseAuditoria() {
+  const fetchFaseAuditoria = useCallback(async () => {
     try {
       const frentesRes = await supabase
         .from('frentes_trabajo')
@@ -234,10 +234,10 @@ export default function Dashboard() {
       // En el próximo ciclo de fetchFaseAuditoria() se reintenta automáticamente.
       console.error('Error en auditoría del dashboard:', err)
     }
-  }
+  }, [supabase]);
 
   // ─── FASE 3: Financiera ────────────────────────────────────────────
-  async function fetchFaseFinanciera() {
+  const fetchFaseFinanciera = useCallback(async () => {
     try {
       const [facturasRes, cuentasRes, nominasRes] = await Promise.all([
         supabase.from('facturas').select('total, estado').eq('activo', true),
@@ -269,9 +269,9 @@ export default function Dashboard() {
       // En el próximo ciclo de fetchFaseFinanciera() se reintenta automáticamente.
       console.error('Error en financieros del dashboard:', err)
     }
-  }
+  }, [supabase]);
 
-  async function fetchDashboardData() {
+  const fetchDashboardData = useCallback(async () => {
     try {
       // FASE 1: Datos rápidos esenciales — stats + gráficos
       await fetchFaseRapida()
@@ -287,14 +287,9 @@ export default function Dashboard() {
     } finally {
       setLoading(false)
     }
-  }
+  }, [addToast, fetchFaseAuditoria, fetchFaseFinanciera, fetchFaseRapida]);
 
-  useEffect(() => {
-    if (!fetchedRef.current) {
-      fetchedRef.current = true
-      fetchDashboardData()
-    }
-  }, [])
+  useCargaInicial(fetchDashboardData)
 
   const totalMaquinaria = useMemo(
     () => dashboardData.maquinariaPorEstado.reduce((sum, item) => sum + item.value, 0),

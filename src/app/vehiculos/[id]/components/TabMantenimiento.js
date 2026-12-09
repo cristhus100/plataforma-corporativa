@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef, useCallback } from 'react';
+import useCargaInicial from '@/hooks/useCargaInicial';
 import { createClient } from '@/lib/supabase/client';
 import { useToast } from '@/context/ToastContext';
 import { registrarMantenimientoVehiculo } from '@/actions';
@@ -93,11 +94,9 @@ export default function TabMantenimiento({ vehiculoId, vehiculo, onUpdate, isAdm
     } finally {
       setLoading(false);
     }
-  }, [vehiculoId]);
+  }, [addToast, supabase, vehiculoId]);
 
-  useEffect(() => {
-    cargarLecturas();
-  }, [cargarLecturas]);
+  useCargaInicial(cargarLecturas);
 
   useEffect(() => {
     if (canvasRef.current && qrUrl) {

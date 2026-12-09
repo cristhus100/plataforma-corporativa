@@ -2,7 +2,8 @@
 
 export const dynamic = 'force-dynamic'
 
-import { useState, useEffect } from 'react';
+import { useState, useCallback } from 'react';
+import useCargaInicial from '@/hooks/useCargaInicial';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
@@ -15,7 +16,8 @@ import {
   AlertTriangle, Ban, CircleCheck, CircleX,
   ChevronDown, ChevronRight, Download, Printer,
 } from 'lucide-react';
-import { useToast } from '@/context/ToastContext';
+import { useToast } from '@/context/ToastContext';
+
 import { cedulaDe } from '@/lib/utils/trabajador';
 
 const TIPO_LABELS = {
@@ -82,7 +84,7 @@ export default function DetallePeriodoPage() {
   // Formulario de pago
   const [pagoForm, setPagoForm] = useState({});
 
-  const cargarDatos = async () => {
+  const cargarDatos = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
@@ -114,11 +116,9 @@ export default function DetallePeriodoPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [addToast, periodoId, supabase]);
 
-  useEffect(() => {
-    if (periodoId) cargarDatos();
-  }, [periodoId]);
+  useCargaInicial(cargarDatos, Boolean(periodoId));
 
   const handleGenerar = async () => {
     setGenerando(true);

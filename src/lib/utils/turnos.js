@@ -72,8 +72,14 @@ export function getSemanaActual(date = new Date()) {
  * @returns {string}
  */
 export function formatDate(date) {
-  const d = typeof date === 'string' ? new Date(date) : date;
-  return d.toISOString().split('T')[0];
+  // Un texto 'YYYY-MM-DD...' ya trae la fecha: no se convierte (new Date lo leería en UTC)
+  if (typeof date === 'string') return date.slice(0, 10);
+  // Fecha del calendario local. Antes se usaba toISOString() (UTC): después
+  // de las 7 p. m. en Colombia devolvía el día siguiente y corría la semana.
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
 }
 
 /**

@@ -2,7 +2,8 @@
 
 export const dynamic = 'force-dynamic'
 
-import { useState, useEffect } from 'react';
+import { useState, useCallback } from 'react';
+import useCargaInicial from '@/hooks/useCargaInicial';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
@@ -39,7 +40,7 @@ export default function DetalleTrabajadorPage() {
   const [errorEliminar, setErrorEliminar] = useState(null);
   const [confirmacionTexto, setConfirmacionTexto] = useState('');
 
-  const cargarTrabajador = async () => {
+  const cargarTrabajador = useCallback(async () => {
     try {
       setLoading(true);
       const { data, error } = await supabase
@@ -67,13 +68,9 @@ export default function DetalleTrabajadorPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [addToast, supabase, trabajadorId]);
 
-  useEffect(() => {
-    if (trabajadorId) {
-      cargarTrabajador();
-    }
-  }, [trabajadorId]);
+  useCargaInicial(cargarTrabajador, Boolean(trabajadorId));
 
   // Borrado lógico en el servidor (activo = false): se conservan documentos,
   // fotos e historial. Antes se borraba todo, sin vuelta atrás, desde el navegador.
@@ -485,7 +482,7 @@ function TabHistorial({ trabajadorId }) {
   const [historial, setHistorial] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  const cargarHistorial = async () => {
+  const cargarHistorial = useCallback(async () => {
     try {
       setLoading(true);
       const { data, error } = await supabase
@@ -502,11 +499,9 @@ function TabHistorial({ trabajadorId }) {
     } finally {
       setLoading(false);
     }
-  };
+  }, [addToast, supabase, trabajadorId]);
 
-  useEffect(() => {
-    cargarHistorial();
-  }, [trabajadorId]);
+  useCargaInicial(cargarHistorial);
 
   if (loading) {
     return <p className="text-gray-500">Cargando historial...</p>;

@@ -2,7 +2,8 @@
 
 export const dynamic = 'force-dynamic'
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
+import useCargaInicial from '@/hooks/useCargaInicial';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
@@ -71,7 +72,7 @@ export default function NuevoTrabajadorPage() {
     activo: true,
   });
 
-  const cargarCatalogos = async () => {
+  const cargarCatalogos = useCallback(async () => {
     const { data: cargosData } = await supabase.from('cargos').select('*').order('nombre');
     const { data: deptData } = await supabase.from('departamentos').select('*').order('nombre');
     const { data: frentesData } = await supabase.from('frentes_trabajo').select('*').eq('activo', true).order('nombre');
@@ -82,11 +83,9 @@ export default function NuevoTrabajadorPage() {
       f.codigo === 'FT-SR' || f.nombre?.toLowerCase().includes('santa rosa')
     )
     setFrentes(soloSantaRosa);
-  };
+  }, [supabase]);
 
-  useEffect(() => {
-    cargarCatalogos();
-  }, []);
+  useCargaInicial(cargarCatalogos);
 
   const toggleSection = (section) => {
     setOpenSections((prev) => ({ ...prev, [section]: !prev[section] }));

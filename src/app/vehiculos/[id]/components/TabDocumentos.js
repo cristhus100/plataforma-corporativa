@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useCallback } from 'react';
+import useCargaInicial from '@/hooks/useCargaInicial';
 import { createClient } from '@/lib/supabase/client';
 import { Upload, FileText, Download, Trash2, Calendar, AlertTriangle, X, Plus } from 'lucide-react';
 import { useToast } from '@/context/ToastContext';
@@ -25,7 +26,7 @@ export default function TabDocumentos({ vehiculoId, isAdmin = false }) {
     noVence: false,
   });
 
-  const cargarDatos = async () => {
+  const cargarDatos = useCallback(async () => {
     try {
       setLoading(true);
 
@@ -68,13 +69,9 @@ export default function TabDocumentos({ vehiculoId, isAdmin = false }) {
     } finally {
       setLoading(false);
     }
-  };
+  }, [addToast, supabase, vehiculoId]);
 
-  useEffect(() => {
-    if (vehiculoId) {
-      cargarDatos();
-    }
-  }, [vehiculoId]);
+  useCargaInicial(cargarDatos, Boolean(vehiculoId));
 
   const handleFileChange = (e) => {
     const file = e.target.files[0];

@@ -2,7 +2,8 @@
 
 export const dynamic = 'force-dynamic'
 
-import { useState, useEffect } from 'react';
+import { useState, useCallback } from 'react';
+import useCargaInicial from '@/hooks/useCargaInicial';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
@@ -48,7 +49,7 @@ export default function MaquinariaDetallePage() {
   const [eliminando, setEliminando] = useState(false);
   const [errorEliminar, setErrorEliminar] = useState(null);
 
-  const cargarMaquinaria = async () => {
+  const cargarMaquinaria = useCallback(async () => {
     try {
       setLoading(true);
       
@@ -75,13 +76,9 @@ export default function MaquinariaDetallePage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [addToast, params.id, supabase]);
 
-  useEffect(() => {
-    if (params.id) {
-      cargarMaquinaria();
-    }
-  }, [params.id]);
+  useCargaInicial(cargarMaquinaria, Boolean(params.id));
 
   // Borrado lógico en el servidor (activo = false): se conservan documentos,
   // fotos e historial. Antes se borraba todo, sin vuelta atrás, desde el navegador.

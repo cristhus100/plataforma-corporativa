@@ -2,14 +2,16 @@
 
 export const dynamic = 'force-dynamic'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
+import useCargaInicial from '@/hooks/useCargaInicial';
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 import { useRole } from '@/context/RoleContext'
 import { crearOrdenMantenimiento } from '@/actions'
 import { useToast } from '@/context/ToastContext'
-import { hoyColombia, sumarDias } from '@/lib/utils/fecha'
+import { hoyColombia, sumarDias } from '@/lib/utils/fecha'
+
 import { cedulaDe } from '@/lib/utils/trabajador';
 
 export default function NuevaOrdenPage() {
@@ -59,34 +61,20 @@ export default function NuevaOrdenPage() {
     observaciones: '',
   }));
 
-  // Cuando cambia maquinaria, auto-asignar horómetro actual desde la máquina
-  useEffect(() => {
-    if (form.maquinaria_id && maquinaria.length > 0) {
-      const maq = maquinaria.find(m => String(m.id) === String(form.maquinaria_id));
-      if (maq && maq.horometro_actual) {
-        setForm(prev => ({ ...prev, horometro_actual: maq.horometro_actual }));
-      }
-    }
-  }, [form.maquinaria_id, maquinaria]);
+  // Al elegir máquina o vehículo se completan el horómetro (máquina) y el
+  // frente de trabajo, en el mismo cambio (antes con dos efectos aparte)
+  const completarDesdeEquipo = (f, campo) => {
+    if (campo !== 'maquinaria_id' && campo !== 'vehiculo_id') return f;
+    const maq = f.maquinaria_id ? maquinaria.find(m => String(m.id) === String(f.maquinaria_id)) : null;
+    const veh = !f.maquinaria_id && f.vehiculo_id ? vehiculos.find(v => String(v.id) === String(f.vehiculo_id)) : null;
+    const out = { ...f };
+    if (campo === 'maquinaria_id' && maq?.horometro_actual) out.horometro_actual = maq.horometro_actual;
+    const frenteId = maq?.frente_trabajo_id || veh?.frente_trabajo_id;
+    if (frenteId) out.frente_trabajo_id = frenteId;
+    return out;
+  };
 
-  // Cuando cambia maquinaria o vehículo, auto-asignar frente de trabajo
-  useEffect(() => {
-    let frenteId = '';
-
-    if (form.maquinaria_id && maquinaria.length > 0) {
-      const maq = maquinaria.find(m => String(m.id) === String(form.maquinaria_id));
-      if (maq?.frente_trabajo_id) frenteId = maq.frente_trabajo_id;
-    } else if (form.vehiculo_id && vehiculos.length > 0) {
-      const veh = vehiculos.find(v => String(v.id) === String(form.vehiculo_id));
-      if (veh?.frente_trabajo_id) frenteId = veh.frente_trabajo_id;
-    }
-
-    if (frenteId) {
-      setForm(prev => ({ ...prev, frente_trabajo_id: frenteId }));
-    }
-  }, [form.maquinaria_id, form.vehiculo_id, maquinaria, vehiculos]);
-
-  const cargarCatalogos = async () => {
+  const cargarCatalogos = useCallback(async () => {
     const [maqRes, vehRes, frentesRes, trabRes] = await Promise.all([
       supabase.from('maquinaria').select('id, codigo_interno, nombre, horometro_actual, frente_trabajo_id').eq('activo', true).order('codigo_interno'),
       supabase.from('vehiculos').select('id, nombre, placa, frente_trabajo_id').eq('activo', true).order('nombre'),
@@ -98,11 +86,9 @@ export default function NuevaOrdenPage() {
     if (!vehRes.error) setVehiculos(vehRes.data || []);
     if (!frentesRes.error) setFrentes(frentesRes.data || []);
     if (!trabRes.error) setTrabajadores(trabRes.data || []);
-  };
+  }, [supabase]);
 
-  useEffect(() => {
-    cargarCatalogos();
-  }, []);
+  useCargaInicial(cargarCatalogos);
 
   const toggleSection = (section) => {
     setOpenSections(prev => ({ ...prev, [section]: !prev[section] }));
@@ -110,7 +96,7 @@ export default function NuevaOrdenPage() {
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-    setForm(prev => ({ ...prev, [name]: value }));
+    setForm(prev => completarDesdeEquipo({ ...prev, [name]: value }, name));
   };
 
   const handleSubmit = async (e) => {

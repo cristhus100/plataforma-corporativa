@@ -2,7 +2,8 @@
 
 export const dynamic = 'force-dynamic'
 
-import { useState, useEffect } from 'react';
+import { useState, useCallback } from 'react';
+import useCargaInicial from '@/hooks/useCargaInicial';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
 import { useRole } from '@/context/RoleContext';
@@ -90,7 +91,7 @@ export default function NominaPage() {
   const [periodos, setPeriodos] = useState([]);
   const [ultimasNominas, setUltimasNominas] = useState([]);
 
-  const cargarDatos = async () => {
+  const cargarDatos = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
@@ -151,9 +152,9 @@ export default function NominaPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [addToast, supabase]);
 
-  useEffect(() => { cargarDatos(); }, []);
+  useCargaInicial(cargarDatos);
 
   async function exportarExcelFn() {
     const formatters = {

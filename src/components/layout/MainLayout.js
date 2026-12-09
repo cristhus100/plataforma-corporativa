@@ -1,40 +1,43 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useCallback, useSyncExternalStore } from 'react';
 import { usePathname } from 'next/navigation';
 import Sidebar from './Sidebar';
 import Header from './Header';
 
+// Ancho de pantalla como fuente externa (en el servidor se asume escritorio)
+const BREAKPOINT_LG = 1024;
+function suscribirResize(cb) {
+  window.addEventListener('resize', cb);
+  return () => window.removeEventListener('resize', cb);
+}
+const esEscritorioAhora = () => window.innerWidth >= BREAKPOINT_LG;
+const esEscritorioServidor = () => true;
+
 export default function MainLayout({ children }) {
   const pathname = usePathname();
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const esEscritorio = useSyncExternalStore(suscribirResize, esEscritorioAhora, esEscritorioServidor);
 
-  // Cerrar sidebar en mobile al navegar
-  useEffect(() => {
-    const isMobile = window.innerWidth < 1024;
-    if (isMobile) setSidebarOpen(false);
-  }, [pathname]);
+  // En escritorio el menú empieza abierto (se puede contraer); en móvil es un
+  // panel que empieza cerrado.
+  const [abiertoEscritorio, setAbiertoEscritorio] = useState(true);
+  const [abiertoMovil, setAbiertoMovil] = useState(false);
+  const sidebarOpen = esEscritorio ? abiertoEscritorio : abiertoMovil;
 
-  // Cerrar sidebar al alcanzar breakpoint lg
-  const handleResize = useCallback(() => {
-    if (window.innerWidth >= 1024) {
-      setSidebarOpen(true);
-    }
-  }, []);
-
-  useEffect(() => {
-    window.addEventListener('resize', handleResize);
-    // Inicializar estado según tamaño de pantalla
-    if (window.innerWidth < 1024) setSidebarOpen(false);
-    return () => window.removeEventListener('resize', handleResize);
-  }, [handleResize]);
+  // Al navegar se cierra el panel móvil (ajuste durante el render, sin efecto)
+  const [rutaAnterior, setRutaAnterior] = useState(pathname);
+  if (pathname !== rutaAnterior) {
+    setRutaAnterior(pathname);
+    setAbiertoMovil(false);
+  }
 
   const toggleSidebar = useCallback(() => {
-    setSidebarOpen(prev => !prev);
-  }, []);
+    if (esEscritorio) setAbiertoEscritorio(prev => !prev);
+    else setAbiertoMovil(prev => !prev);
+  }, [esEscritorio]);
 
   const closeSidebar = useCallback(() => {
-    setSidebarOpen(false);
+    setAbiertoMovil(false);
   }, []);
 
   // Login y formularios QR (sin sidebar ni header)

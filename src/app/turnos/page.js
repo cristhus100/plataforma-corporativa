@@ -2,7 +2,8 @@
 
 export const dynamic = 'force-dynamic';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useCallback } from 'react';
+import useCargaInicial from '@/hooks/useCargaInicial';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
 import {
@@ -20,7 +21,8 @@ import {
   navegarSemana,
 } from '@/lib/utils/turnos';
 import { ChevronLeft, ChevronRight, Plus, Calendar, Clock, Users, Filter } from 'lucide-react';
-import { useToast } from '@/context/ToastContext';
+import { useToast } from '@/context/ToastContext';
+
 import { cedulaDe } from '@/lib/utils/trabajador';
 
 export default function TurnosPage() {
@@ -90,11 +92,9 @@ export default function TurnosPage() {
     } finally {
       setCargando(false);
     }
-  }, []);
+  }, [addToast]);
 
-  useEffect(() => {
-    cargarDatos();
-  }, [cargarDatos]);
+  useCargaInicial(cargarDatos);
 
   // Obtener turno info desde BD o constantes
   const getTurnoDeTipo = (tipoTurnoId) => {

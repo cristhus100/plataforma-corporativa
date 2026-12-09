@@ -3,7 +3,8 @@
 export const dynamic = 'force-dynamic'
 
 import { cedulaDe } from '@/lib/utils/trabajador';
-import { useState, useEffect } from 'react';
+import { useState, useCallback } from 'react';
+import useCargaInicial from '@/hooks/useCargaInicial';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
@@ -67,7 +68,7 @@ export default function PrestacionesPage() {
     fecha_pago: '', observaciones: '',
   });
 
-  const cargarDatos = async () => {
+  const cargarDatos = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
@@ -82,9 +83,9 @@ export default function PrestacionesPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [supabase]);
 
-  useEffect(() => { cargarDatos(); }, []);
+  useCargaInicial(cargarDatos);
 
   const handleFormChange = (e) => {
     const { name, value } = e.target;

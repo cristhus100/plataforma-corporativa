@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback, useRef } from 'react';
+import useCargaInicial from '@/hooks/useCargaInicial';
 
 /**
  * Hook de paginación server-side.
@@ -109,9 +110,7 @@ export default function usePaginacion({
     };
   }, []);
 
-  useEffect(() => {
-    fetchData();
-  }, [fetchData]);
+  useCargaInicial(fetchData);
 
   return {
     data,

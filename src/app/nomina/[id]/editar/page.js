@@ -2,7 +2,8 @@
 
 export const dynamic = 'force-dynamic'
 
-import { useState, useEffect } from 'react';
+import { useState, useCallback } from 'react';
+import useCargaInicial from '@/hooks/useCargaInicial';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
@@ -10,7 +11,8 @@ import { useRole } from '@/context/RoleContext';
 import { formatCOP } from '@/lib/utils/nomina';
 import { useToast } from '@/context/ToastContext';
 import { actualizarNomina } from '@/actions/registros';
-import { Loader2, AlertTriangle, ArrowLeft, Save } from 'lucide-react';
+import { Loader2, AlertTriangle, ArrowLeft, Save } from 'lucide-react';
+
 import { cedulaDe } from '@/lib/utils/trabajador';
 
 export default function EditarNominasPage() {
@@ -30,7 +32,7 @@ export default function EditarNominasPage() {
   const [guardando, setGuardando] = useState(false);
   const [guardadoExito, setGuardadoExito] = useState(false);
 
-  const cargarDatos = async () => {
+  const cargarDatos = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
@@ -62,11 +64,9 @@ export default function EditarNominasPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [addToast, periodoId, supabase]);
 
-  useEffect(() => {
-    if (periodoId && !roleLoading) cargarDatos();
-  }, [periodoId, roleLoading]);
+  useCargaInicial(cargarDatos, Boolean(periodoId && !roleLoading));
 
   const handleTrabajadorChange = (id) => {
     setTrabajadorSeleccionado(id);

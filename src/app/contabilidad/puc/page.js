@@ -61,6 +61,10 @@ export default function PUCPage() {
         if (err) throw err;
         setCuentas(data || []);
         setCuentasList(data || []);
+        // Primera carga: dejar abierto el primer nivel del árbol
+        setExpanded((prev) => (Object.keys(prev).length > 0
+          ? prev
+          : Object.fromEntries((data || []).filter(c => c.nivel === 1).map(c => [c.codigo, true]))));
       } catch (err) {
         console.error('Error loading PUC:', err);
         addToast('Error al cargar el plan de cuentas', { type: 'error' })
@@ -70,7 +74,7 @@ export default function PUCPage() {
       }
     }
     loadCuentas();
-  }, [supabase]);
+  }, [addToast, supabase]);
 
   // Build tree and filter
   const treeData = buildPucTree(cuentas);
@@ -96,18 +100,6 @@ export default function PUCPage() {
   function toggleExpand(codigo) {
     setExpanded((prev) => ({ ...prev, [codigo]: !prev[codigo] }));
   }
-
-  // Auto-expand on first load: expand level 1 (first level after root)
-  useEffect(() => {
-    if (!loading && cuentas.length > 0 && Object.keys(expanded).length === 0) {
-      const level1 = cuentas.filter(c => c.nivel === 1).map(c => c.codigo);
-      if (level1.length > 0) {
-        const exp = {};
-        level1.forEach(c => { exp[c] = true; });
-        setExpanded(exp);
-      }
-    }
-  }, [loading, cuentas, expanded]);
 
   const handleFormChange = (e) => {
     const { name, value, type, checked } = e.target;

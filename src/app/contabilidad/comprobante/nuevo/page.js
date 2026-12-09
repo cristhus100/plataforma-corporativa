@@ -2,7 +2,8 @@
 
 export const dynamic = 'force-dynamic'
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
+import { hoyColombia } from '@/lib/utils/fecha';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
@@ -34,7 +35,7 @@ export default function NuevoComprobantePage() {
 
   const [formData, setFormData] = useState({
     tipo_comprobante_id: '',
-    fecha: new Date().toISOString().split('T')[0],
+    fecha: hoyColombia(),
     concepto: '',
   });
 
@@ -71,7 +72,7 @@ export default function NuevoComprobantePage() {
       }
     }
     loadCatalogs();
-  }, [supabase]);
+  }, [addToast, supabase]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;

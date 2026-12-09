@@ -2,7 +2,8 @@
 
 export const dynamic = 'force-dynamic'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect } from 'react'
+import FotoEquipo from '@/components/ui/FotoEquipo';
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
@@ -76,7 +77,7 @@ export default function NuevaMaquinariaPage() {
       }
     }
     fetchCatalogos()
-  }, [])
+  }, [supabase])
 
   const toggleSection = (section) => {
     setOpenSections((prev) => ({ ...prev, [section]: !prev[section] }))
@@ -215,9 +216,11 @@ export default function NuevaMaquinariaPage() {
           <div className="flex flex-col items-center gap-4">
             {fotoPreview ? (
               <div className="relative">
-                <img
+                <FotoEquipo
                   src={fotoPreview}
                   alt="Preview"
+                  ancho={256}
+                  alto={256}
                   className="w-64 h-64 object-cover rounded-lg border-2 border-gray-200"
                 />
                 <button

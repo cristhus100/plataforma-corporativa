@@ -1,7 +1,19 @@
+// Host de Supabase de este proyecto (para optimizar solo sus fotos públicas)
+const supabaseHost = (() => {
+  try { return new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).hostname } catch { return null }
+})()
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   allowedDevOrigins: ['192.168.1.8', 'localhost'],
   output: 'standalone',
+
+  images: {
+    // Debe coincidir con PREFIJO_OPTIMIZABLE en src/components/ui/FotoEquipo.js
+    remotePatterns: supabaseHost
+      ? [{ protocol: 'https', hostname: supabaseHost, port: '', pathname: '/storage/v1/object/public/fotos-maquinaria/**', search: '' }]
+      : [],
+  },
 
   async headers() {
     const csp = [

@@ -2,7 +2,9 @@
 
 export const dynamic = 'force-dynamic'
 
-import { useState, useEffect } from 'react'
+import { useState, useCallback } from 'react'
+import { hoyColombia } from '@/lib/utils/fecha';
+import useCargaInicial from '@/hooks/useCargaInicial';
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 import { useRole } from '@/context/RoleContext'
@@ -46,18 +48,14 @@ export default function FacturacionDashboardPage() {
     { label: 'Notas Débito', href: '/facturacion/notas-debito', icon: FilePlus, description: 'Notas débito' },
   ]
 
-  useEffect(() => {
-    cargarDashboard()
-  }, [])
-
-  async function cargarDashboard() {
+  const cargarDashboard = useCallback(async () => {
     try {
       setLoading(true)
       setError(null)
 
       const now = new Date()
-      const primerDiaMes = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().split('T')[0]
-      const hoy = now.toISOString().split('T')[0]
+      const primerDiaMes = `${hoyColombia().slice(0, 7)}-01`
+      const hoy = hoyColombia()
 
       const [
         totalFacturadoRes,
@@ -134,7 +132,9 @@ export default function FacturacionDashboardPage() {
     } finally {
       setLoading(false)
     }
-  }
+  }, [addToast, supabase]);
+
+  useCargaInicial(cargarDashboard);
 
   function getEstadoBadge(estado) {
     const colors = {

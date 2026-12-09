@@ -2,7 +2,8 @@
 
 export const dynamic = 'force-dynamic'
 
-import { useState, useEffect } from 'react'
+import { useState, useCallback } from 'react'
+import useCargaInicial from '@/hooks/useCargaInicial';
 import { useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
@@ -55,7 +56,7 @@ export default function TerceroDetallePage() {
   const [deleting, setDeleting] = useState(false)
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
 
-  async function cargarTercero() {
+  const cargarTercero = useCallback(async () => {
     try {
       setLoading(true)
       setError(null)
@@ -75,13 +76,9 @@ export default function TerceroDetallePage() {
     } finally {
       setLoading(false)
     }
-  }
+  }, [addToast, params.id, supabase]);
 
-  useEffect(() => {
-    if (params.id) {
-      cargarTercero()
-    }
-  }, [params.id])
+  useCargaInicial(cargarTercero, Boolean(params.id));
 
   async function handleEliminar() {
     if (!tercero) return

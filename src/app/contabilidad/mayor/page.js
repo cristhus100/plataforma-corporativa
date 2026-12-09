@@ -52,7 +52,7 @@ export default function MayorPage() {
       }
     }
     loadCuentas();
-  }, [supabase]);
+  }, [addToast, supabase]);
 
   async function handleConsultar() {
     if (!selectedCuenta) return;

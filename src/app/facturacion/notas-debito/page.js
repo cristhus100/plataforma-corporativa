@@ -2,7 +2,8 @@
 
 export const dynamic = 'force-dynamic'
 
-import { useState, useEffect } from 'react'
+import { useState, useCallback } from 'react'
+import useCargaInicial from '@/hooks/useCargaInicial';
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 import { crearNotaDebito } from '@/actions/facturacion'
@@ -42,11 +43,7 @@ export default function NotasDebitoPage() {
     total: '',
   })
 
-  useEffect(() => {
-    Promise.all([cargarNotas(), cargarCatalogos()])
-  }, [])
-
-  async function cargarNotas() {
+  const cargarNotas = useCallback(async () => {
     try {
       setLoading(true)
       setError(null)
@@ -70,9 +67,9 @@ export default function NotasDebitoPage() {
     } finally {
       setLoading(false)
     }
-  }
+  }, [addToast, supabase]);
 
-  async function cargarCatalogos() {
+  const cargarCatalogos = useCallback(async () => {
     try {
       const [facturasRes, tiposRes] = await Promise.all([
         supabase.from('facturas').select('id, numero_factura, total, estado, tercero_id')
@@ -86,7 +83,13 @@ export default function NotasDebitoPage() {
       console.error('Error catalogos:', err)
       addToast('Error al cargar catálogos', { type: 'error' })
     }
-  }
+  }, [addToast, supabase]);
+
+  const cargarTodo = useCallback(() => {
+    cargarNotas()
+    cargarCatalogos()
+  }, [cargarNotas, cargarCatalogos])
+  useCargaInicial(cargarTodo)
 
   const handleFormChange = (e) => {
     const { name, value } = e.target

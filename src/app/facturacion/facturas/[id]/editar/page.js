@@ -2,7 +2,8 @@
 
 export const dynamic = 'force-dynamic'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
+import useCargaInicial from '@/hooks/useCargaInicial';
 import { useRouter, useParams } from 'next/navigation'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
@@ -43,7 +44,7 @@ export default function EditarFacturaPage() {
     }
   }, [roleLoading, isAdmin, router])
 
-  async function cargarDatos() {
+  const cargarDatos = useCallback(async () => {
     try {
       setCargando(true)
       const [tercerosRes, tiposRes, facturaRes, itemsRes] = await Promise.all([
@@ -91,11 +92,9 @@ export default function EditarFacturaPage() {
     } finally {
       setCargando(false)
     }
-  }
+  }, [addToast, params.id, supabase]);
 
-  useEffect(() => {
-    if (params.id) cargarDatos()
-  }, [params.id])
+  useCargaInicial(cargarDatos, Boolean(params.id));
 
   const handleChange = (e) => {
     const { name, value } = e.target

@@ -1,6 +1,7 @@
 'use client'
 
-import { useState, useEffect, useRef } from 'react'
+import { useState, useRef, useCallback } from 'react'
+import useCargaInicial from '@/hooks/useCargaInicial'
 import { createClient } from '@/lib/supabase/client'
 import { crearAnuncio, actualizarAnuncio, eliminarAnuncio } from '@/actions'
 import { useRole } from '@/context/RoleContext'
@@ -46,14 +47,10 @@ export default function AnunciosPage() {
   // por falta de variables de entorno de Supabase.
   const supabaseRef = useRef(null)
 
-  useEffect(() => {
-    supabaseRef.current = createClient()
-    cargarAnuncios()
-  }, [])
-
-  async function cargarAnuncios() {
+  const cargarAnuncios = useCallback(async () => {
+    // Se crea aquí (en el navegador, nunca durante el render)
+    if (!supabaseRef.current) supabaseRef.current = createClient()
     const supabase = supabaseRef.current
-    if (!supabase) return
     try {
       setLoading(true)
       const { data, error } = await supabase
@@ -70,7 +67,9 @@ export default function AnunciosPage() {
     } finally {
       setLoading(false)
     }
-  }
+  }, [addToast])
+
+  useCargaInicial(cargarAnuncios)
 
   function abrirNuevo() {
     setForm(anuncioVacio())

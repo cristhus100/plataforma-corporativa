@@ -2,7 +2,9 @@
 
 export const dynamic = 'force-dynamic'
 
-import { useState, useEffect } from 'react'
+import { useState, useCallback } from 'react'
+import { hoyColombia } from '@/lib/utils/fecha';
+import useCargaInicial from '@/hooks/useCargaInicial';
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 import { useRole } from '@/context/RoleContext'
@@ -29,15 +31,11 @@ export default function CarteraPage() {
   const [facturas, setFacturas] = useState([])
   const [search, setSearch] = useState('')
 
-  useEffect(() => {
-    cargarCartera()
-  }, [])
-
-  async function cargarCartera() {
+  const cargarCartera = useCallback(async () => {
     try {
       setLoading(true)
       setError(null)
-      const hoy = new Date().toISOString().split('T')[0]
+      const hoy = hoyColombia()
 
       const { data, error: err } = await supabase
         .from('facturas')
@@ -76,7 +74,9 @@ export default function CarteraPage() {
     } finally {
       setLoading(false)
     }
-  }
+  }, [addToast, supabase]);
+
+  useCargaInicial(cargarCartera);
 
   const facturasFiltradas = facturas.filter(f => {
     if (!search) return true

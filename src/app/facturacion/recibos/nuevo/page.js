@@ -2,7 +2,8 @@
 
 export const dynamic = 'force-dynamic'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect } from 'react'
+import { hoyColombia } from '@/lib/utils/fecha';
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
@@ -26,7 +27,7 @@ export default function NuevoReciboPage() {
 
   const [formData, setFormData] = useState({
     factura_id: '',
-    fecha_pago: new Date().toISOString().split('T')[0],
+    fecha_pago: hoyColombia(),
     valor_pagado: '',
     forma_pago: 'transferencia',
     numero_comprobante_transaccion: '',

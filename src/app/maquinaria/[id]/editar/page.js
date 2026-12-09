@@ -2,7 +2,8 @@
 
 export const dynamic = 'force-dynamic'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
+import useCargaInicial from '@/hooks/useCargaInicial';
 import { useRouter, useParams } from 'next/navigation'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
@@ -60,7 +61,7 @@ export default function EditarMaquinariaPage() {
     observaciones: false,
   })
 
-  async function cargarDatos() {
+  const cargarDatos = useCallback(async () => {
     try {
       setCargando(true)
 
@@ -111,13 +112,9 @@ export default function EditarMaquinariaPage() {
     } finally {
       setCargando(false)
     }
-  }
+  }, [addToast, params.id, supabase]);
 
-  useEffect(() => {
-    if (params.id) {
-      cargarDatos()
-    }
-  }, [params.id])
+  useCargaInicial(cargarDatos, Boolean(params.id));
 
   const toggleSection = (section) => {
     setOpenSections((prev) => ({ ...prev, [section]: !prev[section] }))

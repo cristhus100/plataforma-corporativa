@@ -2,7 +2,8 @@
 
 export const dynamic = 'force-dynamic'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
+import useCargaInicial from '@/hooks/useCargaInicial';
 import { useRouter, useParams } from 'next/navigation'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
@@ -45,7 +46,7 @@ export default function EditarTerceroPage() {
     }
   }, [roleLoading, isAdmin, router])
 
-  async function cargarDatos() {
+  const cargarDatos = useCallback(async () => {
     try {
       setCargando(true)
       const { data, error: err } = await supabase
@@ -80,11 +81,9 @@ export default function EditarTerceroPage() {
     } finally {
       setCargando(false)
     }
-  }
+  }, [addToast, params.id, supabase]);
 
-  useEffect(() => {
-    if (params.id) cargarDatos()
-  }, [params.id])
+  useCargaInicial(cargarDatos, Boolean(params.id));
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target

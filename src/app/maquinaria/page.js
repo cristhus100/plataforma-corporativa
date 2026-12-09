@@ -2,7 +2,8 @@
 
 export const dynamic = 'force-dynamic'
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback } from 'react';
+import { hoyColombia } from '@/lib/utils/fecha';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
 import { fetchPaginated } from '@/lib/supabase/paginacion';
@@ -177,7 +178,7 @@ export default function MaquinariaPage() {
       headStyles: { fillColor: [26, 26, 26] },
     });
 
-    doc.save(`maquinaria_${new Date().toISOString().split('T')[0]}.pdf`);
+    doc.save(`maquinaria_${hoyColombia()}.pdf`);
   }
 
   async function exportarExcelMaquinaria() {

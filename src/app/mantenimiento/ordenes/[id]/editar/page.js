@@ -2,7 +2,8 @@
 
 export const dynamic = 'force-dynamic'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
+import useCargaInicial from '@/hooks/useCargaInicial';
 import { useRouter, useParams } from 'next/navigation'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
@@ -54,7 +55,7 @@ export default function EditarOrdenPage() {
     observaciones: false,
   });
 
-  async function cargarDatos() {
+  const cargarDatos = useCallback(async () => {
     try {
       const [maqRes, vehRes, frentesRes, trabRes] = await Promise.all([
         supabase.from('maquinaria').select('id, codigo_interno, nombre, horometro_actual, frente_trabajo_id').eq('activo', true).order('codigo_interno'),
@@ -97,11 +98,9 @@ export default function EditarOrdenPage() {
     } finally {
       setCargando(false);
     }
-  }
+  }, [addToast, params.id, supabase]);
 
-  useEffect(() => {
-    if (params.id) cargarDatos();
-  }, [params.id]);
+  useCargaInicial(cargarDatos, Boolean(params.id));
 
   const toggleSection = (section) => {
     setOpenSections(prev => ({ ...prev, [section]: !prev[section] }));

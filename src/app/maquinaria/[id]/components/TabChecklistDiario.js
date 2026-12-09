@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback, useRef } from 'react';
+import useCargaInicial from '@/hooks/useCargaInicial';
 import { createClient } from '@/lib/supabase/client';
 import { formatearFecha } from '@/lib/utils/maquinaria';
 import { useToast } from '@/context/ToastContext';
@@ -71,11 +72,9 @@ export default function TabChecklistDiario({ maquinariaId, maquinaria, onUpdate,
     } finally {
       setLoading(false);
     }
-  }, [maquinariaId]);
+  }, [maquinariaId, supabase]);
 
-  useEffect(() => {
-    cargarHistorial();
-  }, [cargarHistorial]);
+  useCargaInicial(cargarHistorial);
 
   useEffect(() => {
     if (canvasRef.current && qrUrl) {

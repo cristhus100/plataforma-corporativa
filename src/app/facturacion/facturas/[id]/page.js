@@ -2,7 +2,9 @@
 
 export const dynamic = 'force-dynamic'
 
-import { useState, useEffect } from 'react'
+import { useState, useCallback } from 'react'
+import { hoyColombia } from '@/lib/utils/fecha';
+import useCargaInicial from '@/hooks/useCargaInicial';
 import { useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
@@ -50,7 +52,7 @@ export default function FacturaDetallePage() {
 
   // Form states
   const [pagoForm, setPagoForm] = useState({
-    fecha_pago: new Date().toISOString().split('T')[0],
+    fecha_pago: hoyColombia(),
     valor_pagado: '',
     forma_pago: 'transferencia',
     numero_comprobante_transaccion: '',
@@ -68,11 +70,7 @@ export default function FacturaDetallePage() {
   const [tiposDocumentoNC, setTiposDocumentoNC] = useState([])
   const [tiposDocumentoND, setTiposDocumentoND] = useState([])
 
-  useEffect(() => {
-    if (params.id) cargarFactura()
-  }, [params.id])
-
-  async function cargarFactura() {
+  const cargarFactura = useCallback(async () => {
     try {
       setLoading(true)
       setError(null)
@@ -118,7 +116,9 @@ export default function FacturaDetallePage() {
     } finally {
       setLoading(false)
     }
-  }
+  }, [addToast, params.id, supabase]);
+
+  useCargaInicial(cargarFactura, Boolean(params.id));
 
   async function handlePagar(e) {
     e.preventDefault()

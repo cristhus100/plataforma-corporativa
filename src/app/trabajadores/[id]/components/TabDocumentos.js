@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useCallback } from 'react';
+import useCargaInicial from '@/hooks/useCargaInicial';
 import { createClient } from '@/lib/supabase/client';
 import { Upload, FileText, Download, Trash2, Calendar, AlertTriangle, X, Plus, ToggleLeft, ToggleRight } from 'lucide-react';
 import { useToast } from '@/context/ToastContext';
@@ -28,7 +29,7 @@ export default function TabDocumentos({ trabajadorId, isAdmin = false }) {
   const tipoSeleccionado = tiposDocumento.find(t => String(t.id) === String(formData.tipo_documento_id));
   const esCertificado = tipoSeleccionado?.nombre === 'Certificados';
 
-  const cargarDatos = async () => {
+  const cargarDatos = useCallback(async () => {
     try {
       setLoading(true);
 
@@ -62,13 +63,9 @@ export default function TabDocumentos({ trabajadorId, isAdmin = false }) {
     } finally {
       setLoading(false);
     }
-  };
+  }, [addToast, supabase, trabajadorId]);
 
-  useEffect(() => {
-    if (trabajadorId) {
-      cargarDatos();
-    }
-  }, [trabajadorId]);
+  useCargaInicial(cargarDatos, Boolean(trabajadorId));
 
   const handleFileChange = (e) => {
     const file = e.target.files[0];

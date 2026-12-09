@@ -2,7 +2,8 @@
 
 export const dynamic = 'force-dynamic'
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
+import { hoyColombia } from '@/lib/utils/fecha';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
 import { useRole } from '@/context/RoleContext';
@@ -23,7 +24,7 @@ export default function BalanceGeneralPage() {
   const { addToast } = useToast();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
-  const [fechaCorte, setFechaCorte] = useState(new Date().toISOString().split('T')[0]);
+  const [fechaCorte, setFechaCorte] = useState(hoyColombia());
   const [data, setData] = useState({ activo: [], pasivo: [], patrimonio: [] });
   const [totales, setTotales] = useState({ activo: 0, pasivo: 0, patrimonio: 0 });
   const [consultado, setConsultado] = useState(false);

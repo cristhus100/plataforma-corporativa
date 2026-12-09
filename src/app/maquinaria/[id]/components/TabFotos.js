@@ -1,6 +1,8 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useCallback } from 'react';
+import FotoEquipo from '@/components/ui/FotoEquipo';
+import useCargaInicial from '@/hooks/useCargaInicial';
 import { createClient } from '@/lib/supabase/client';
 import { Camera, X, Upload, Star, Trash2, ImageOff, Loader2 } from 'lucide-react';
 import { useToast } from '@/context/ToastContext';
@@ -24,7 +26,7 @@ export default function TabFotos({ maquinariaId, isAdmin = false }) {
     return data?.publicUrl;
   }, [supabase]);
 
-  const cargarFotos = async () => {
+  const cargarFotos = useCallback(async () => {
     try {
       setLoading(true);
       const { data, error } = await supabase
@@ -42,11 +44,9 @@ export default function TabFotos({ maquinariaId, isAdmin = false }) {
     } finally {
       setLoading(false);
     }
-  };
+  }, [addToast, maquinariaId, supabase]);
 
-  useEffect(() => {
-    if (maquinariaId) cargarFotos();
-  }, [maquinariaId]);
+  useCargaInicial(cargarFotos, Boolean(maquinariaId));
 
   const handleUpload = async () => {
     if (!selectedFile) return;
@@ -146,9 +146,11 @@ export default function TabFotos({ maquinariaId, isAdmin = false }) {
             return (
               <div key={foto.id} className="group relative bg-white border border-gray-200 rounded-lg overflow-hidden">
                 {url ? (
-                  <img
+                  <FotoEquipo
                     src={url}
                     alt={foto.descripcion || 'Foto maquinaria'}
+                    ancho={400}
+                    alto={160}
                     className="w-full h-40 object-cover cursor-pointer hover:opacity-90 transition"
                     onClick={() => setFotoAmpliada(url)}
                   />
@@ -239,7 +241,7 @@ export default function TabFotos({ maquinariaId, isAdmin = false }) {
       {fotoAmpliada && (
         <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4" onClick={() => setFotoAmpliada(null)}>
           <div className="relative max-w-3xl w-full">
-            <img src={fotoAmpliada} alt="Foto ampliada" className="w-full rounded-lg" />
+            <FotoEquipo src={fotoAmpliada} alt="Foto ampliada" ancho={1200} alto={900} className="w-full h-auto rounded-lg" />
             <button onClick={() => setFotoAmpliada(null)}
               className="absolute top-2 right-2 p-2 bg-black/50 text-white rounded-full hover:bg-black/70">
               <X size={20} />

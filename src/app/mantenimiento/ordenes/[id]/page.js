@@ -2,7 +2,9 @@
 
 export const dynamic = 'force-dynamic'
 
-import { useState, useEffect } from 'react';
+import { useState, useCallback } from 'react';
+import { hoyColombia } from '@/lib/utils/fecha';
+import useCargaInicial from '@/hooks/useCargaInicial';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
@@ -24,7 +26,8 @@ import {
   getEstadoProgramacion,
 } from '@/lib/utils/ordenes_mantenimiento';
 import { cambiarEstadoOrdenMantenimiento } from '@/actions';
-import { useToast } from '@/context/ToastContext';
+import { useToast } from '@/context/ToastContext';
+
 import { cedulaDe } from '@/lib/utils/trabajador';
 
 const TABS = [
@@ -45,7 +48,7 @@ export default function OrdenDetallePage() {
   const [cambiando, setCambiando] = useState(false);
   const [error, setError] = useState(null);
 
-  const cargarOrden = async () => {
+  const cargarOrden = useCallback(async () => {
     try {
       setLoading(true);
       const { data, error: err } = await supabase
@@ -69,11 +72,9 @@ export default function OrdenDetallePage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [addToast, params.id, supabase]);
 
-  useEffect(() => {
-    if (params.id) cargarOrden();
-  }, [params.id]);
+  useCargaInicial(cargarOrden, Boolean(params.id));
 
   const handleCambiarEstado = async (nuevoEstado) => {
     setCambiando(true);
@@ -85,7 +86,7 @@ export default function OrdenDetallePage() {
       setOrden(prev => ({
         ...prev,
         estado: nuevoEstado,
-        fecha_fin: nuevoEstado === 'completado' ? new Date().toISOString().split('T')[0] : prev.fecha_fin,
+        fecha_fin: nuevoEstado === 'completado' ? hoyColombia() : prev.fecha_fin,
       }));
       setMostrarModal(false);
       addToast(`Orden ${nuevoEstado === 'completado' ? 'completada' : nuevoEstado === 'cancelado' ? 'cancelada' : 'iniciada'} exitosamente`, { type: 'success' });

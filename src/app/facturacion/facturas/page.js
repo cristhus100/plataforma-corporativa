@@ -2,7 +2,8 @@
 
 export const dynamic = 'force-dynamic'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback } from 'react'
+import { hoyColombia } from '@/lib/utils/fecha';
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 import { fetchPaginated } from '@/lib/supabase/paginacion'
@@ -38,8 +39,8 @@ export default function FacturasPage() {
   useEffect(() => {
     async function init() {
       const now = new Date()
-      const firstDay = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().split('T')[0]
-      const today = now.toISOString().split('T')[0]
+      const firstDay = `${hoyColombia().slice(0, 7)}-01`
+      const today = hoyColombia()
 
       const [pendientesRes, vencidasRes, pagadasRes, tiposRes] = await Promise.all([
         supabase.from('facturas').select('total').in('estado', ['pendiente', 'parcial']),

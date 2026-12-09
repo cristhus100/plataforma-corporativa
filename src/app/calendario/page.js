@@ -2,7 +2,15 @@
 
 export const dynamic = 'force-dynamic'
 
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useMemo, useCallback } from 'react'
+import useCargaInicial from '@/hooks/useCargaInicial'
+
+// 'AAAA-MM-DD' → mes (0-11) y día, sin pasar por UTC: new Date('AAAA-MM-DD')
+// la interpreta en UTC y en Colombia (UTC-5) daba el día anterior.
+function mesDia(fechaISO) {
+  const [, m, d] = String(fechaISO).slice(0, 10).split('-').map(Number)
+  return { mes: m - 1, dia: d }
+}
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 import { useToast } from '@/context/ToastContext'
@@ -70,10 +78,10 @@ export default function CalendarioPage() {
 
   // Cargar eventos — se recarga solo cuando cambia el año para
   // traer documentos con vencimiento en el rango visible
-  async function cargarDocumentos(añoVisible) {
+  const cargarDocumentos = useCallback(async () => {
     try {
       setCargandoEventos(true)
-      const year = añoVisible || año
+      const year = año
 
       // Vencimientos de documentos del año visible — sin límite arbitrario
       const inicioAño = `${year}-01-01`
@@ -88,7 +96,8 @@ export default function CalendarioPage() {
       ;(docs || []).forEach((d) => {
         if (d.fecha_vencimiento) {
           eventosTemp.push({
-            fecha: d.fecha_vencimiento,
+            // Hora local explícita: sin ella la fecha se lee en UTC (un día antes)
+            fecha: `${String(d.fecha_vencimiento).slice(0, 10)}T00:00:00`,
             tipo: 'vencimiento',
             titulo: `Vence: ${d.tipo?.nombre || 'Documento'}`,
             subtitulo: d.trabajador ? `${d.trabajador.nombre || ''} ${d.trabajador.primer_apellido || ''}`.trim() : '',
@@ -114,18 +123,15 @@ export default function CalendarioPage() {
       const anualesBase = {
         cumpleanos: trabajadores.filter(t => t.fecha_nacimiento).map(t => ({
           id: t.id, nombre: t.nombre, apellido: t.primer_apellido,
-          mes: new Date(t.fecha_nacimiento).getMonth(),
-          dia: new Date(t.fecha_nacimiento).getDate(),
+          ...mesDia(t.fecha_nacimiento),
         })),
         ingresos: trabajadores.filter(t => t.fecha_ingreso).map(t => ({
           id: t.id, nombre: t.nombre, apellido: t.primer_apellido,
-          mes: new Date(t.fecha_ingreso).getMonth(),
-          dia: new Date(t.fecha_ingreso).getDate(),
+          ...mesDia(t.fecha_ingreso),
         })),
         adquisiciones: maquinaria.filter(m => m.fecha_adquisicion).map(m => ({
           id: m.id, codigo: m.codigo_interno, nombre: m.nombre,
-          mes: new Date(m.fecha_adquisicion).getMonth(),
-          dia: new Date(m.fecha_adquisicion).getDate(),
+          ...mesDia(m.fecha_adquisicion),
         })),
       }
 
@@ -141,11 +147,9 @@ export default function CalendarioPage() {
       setCargandoEventos(false)
       setLoading(false)
     }
-  }
+  }, [año, addToast, supabase])
 
-  useEffect(() => {
-    cargarDocumentos(año)
-  }, [año])
+  useCargaInicial(cargarDocumentos)
 
   function proyectarEventosAnuales(year) {
     setEventos(prev => {

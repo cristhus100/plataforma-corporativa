@@ -2,7 +2,8 @@
 
 export const dynamic = 'force-dynamic';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
+import useCargaInicial from '@/hooks/useCargaInicial';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
@@ -35,7 +36,7 @@ export default function EditarVehiculoPage() {
     }
   }, [roleLoading, isAdmin, router]);
 
-  async function cargarVehiculo() {
+  const cargarVehiculo = useCallback(async () => {
     try {
       setCargando(true);
       const { data, error } = await supabase.from('vehiculos').select('*').eq('id', params.id).single();
@@ -61,11 +62,9 @@ export default function EditarVehiculoPage() {
     } finally {
       setCargando(false);
     }
-  }
+  }, [addToast, params.id, router, supabase]);
 
-  useEffect(() => {
-    if (params.id) cargarVehiculo();
-  }, [params.id]);
+  useCargaInicial(cargarVehiculo, Boolean(params.id));
 
   const handleChange = e => {
     const { name, value } = e.target;

@@ -3,7 +3,8 @@
 export const dynamic = 'force-dynamic';
 
 import { cedulaDe } from '@/lib/utils/trabajador';
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
+import useCargaInicial from '@/hooks/useCargaInicial';
 import { createClient } from '@/lib/supabase/client';
 import { useRole } from '@/context/RoleContext';
 import { getFrentesTrabajo, getDatosAuditoria } from '@/lib/supabase/auditoria';
@@ -240,10 +241,11 @@ export default function AuditoriasPage() {
     }
     load();
     return () => { mounted = false; };
-  }, []);
+  }, [addToast]);
 
   // Cargar datos del frente seleccionado
-  async function cargarDatosFrente(frenteId) {
+  const cargarDatosFrente = useCallback(async () => {
+    const frenteId = parseInt(selectedFrenteId, 10);
     if (!frenteId) return;
     setLoading(true);
     setError(null);
@@ -264,14 +266,10 @@ export default function AuditoriasPage() {
     } finally {
       if (mountedRef.current) setLoading(false);
     }
-  }
+  }, [selectedFrenteId, addToast]);
 
   // Al cambiar el frente seleccionado, cargar datos
-  useEffect(() => {
-    if (selectedFrenteId) {
-      cargarDatosFrente(parseInt(selectedFrenteId, 10));
-    }
-  }, [selectedFrenteId]);
+  useCargaInicial(cargarDatosFrente, Boolean(selectedFrenteId));
 
   if (loadingFrentes) {
     return (

@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useCallback } from 'react';
+import useCargaInicial from '@/hooks/useCargaInicial';
 import { createClient } from '@/lib/supabase/client';
 import { getNombreCompleto, cedulaDe } from '@/lib/utils/trabajador';
 import { User, Search, X, Check, UserCheck, Calendar, Loader2 } from 'lucide-react';
@@ -19,7 +20,13 @@ export default function TabOperador({ maquinaria, onUpdate, isAdmin = false }) {
 
   const operadorActual = maquinaria.operador_id;
 
-  const cargarOperador = async () => {
+  const cargarOperador = useCallback(async () => {
+    // Sin operador asignado no hay nada que consultar (y se limpia el anterior)
+    if (!operadorActual) {
+      setOperador(null);
+      setLoading(false);
+      return;
+    }
     try {
       const { data, error } = await supabase
         .from('trabajadores')
@@ -28,17 +35,14 @@ export default function TabOperador({ maquinaria, onUpdate, isAdmin = false }) {
         .single();
 
       if (!error && data) setOperador(data);
-    } catch (e) {
-      // ignore
+    } catch {
+      // Si falla se muestra sin operador; no bloquea la pestaña
+    } finally {
+      setLoading(false);
     }
-  };
+  }, [operadorActual, supabase]);
 
-  useEffect(() => {
-    if (operadorActual) {
-      cargarOperador();
-    }
-    setLoading(false);
-  }, [operadorActual]);
+  useCargaInicial(cargarOperador);
 
   const buscarTrabajadores = async (termino) => {
     try {

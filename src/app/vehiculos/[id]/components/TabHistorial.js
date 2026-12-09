@@ -1,6 +1,8 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useCallback } from 'react';
+import useCargaInicial from '@/hooks/useCargaInicial';
+import { hoyColombia } from '@/lib/utils/fecha';
 import { createClient } from '@/lib/supabase/client';
 import { useToast } from '@/context/ToastContext';
 import { registrarMantenimiento } from '@/actions/registros';
@@ -58,7 +60,7 @@ export default function TabHistorial({ vehiculoId, vehiculo, isAdmin = false }) 
 
   const [mensajeExito, setMensajeExito] = useState('');
 
-  const hoyStr = new Date().toISOString().split('T')[0];
+  const hoyStr = hoyColombia(); // fecha de Colombia (no UTC)
 
   // === CARGAR PREVENTIVOS ===
   const cargarPreventivos = useCallback(async () => {
@@ -97,7 +99,7 @@ export default function TabHistorial({ vehiculoId, vehiculo, isAdmin = false }) 
     } finally {
       setLoadingPrev(false);
     }
-  }, [vehiculoId]);
+  }, [supabase, vehiculoId]);
 
   // === CARGAR CORRECTIVOS ===
   const cargarCorrectivos = useCallback(async () => {
@@ -117,7 +119,7 @@ export default function TabHistorial({ vehiculoId, vehiculo, isAdmin = false }) 
     } finally {
       setLoadingCorr(false);
     }
-  }, [vehiculoId]);
+  }, [supabase, vehiculoId]);
 
   // === CARGAR TANQUEOS ===
   const cargarTanqueos = useCallback(async () => {
@@ -137,13 +139,15 @@ export default function TabHistorial({ vehiculoId, vehiculo, isAdmin = false }) 
     } finally {
       setLoadingTanq(false);
     }
-  }, [vehiculoId]);
+  }, [supabase, vehiculoId]);
 
-  useEffect(() => {
+  // Carga solo la pestaña visible
+  const cargarPestana = useCallback(() => {
     if (activeTab === 'preventivos') cargarPreventivos();
     if (activeTab === 'correctivos') cargarCorrectivos();
     if (activeTab === 'tanqueos') cargarTanqueos();
   }, [activeTab, cargarPreventivos, cargarCorrectivos, cargarTanqueos]);
+  useCargaInicial(cargarPestana);
 
   // === GUARDAR MANTENIMIENTO ===
   const guardarMantenimiento = async (tipo, form, setForm, setSaving, setShowForm, cargarFn) => {

@@ -2,7 +2,8 @@
 
 export const dynamic = 'force-dynamic'
 
-import { useState, useEffect } from 'react'
+import { useState, useCallback } from 'react'
+import useCargaInicial from '@/hooks/useCargaInicial';
 import { createClient } from '@/lib/supabase/client'
 import { guardarConfiguracionAlertas, crearFrente, actualizarFrente, eliminarFrente, crearTipoMaquinaria, actualizarTipoMaquinaria, eliminarTipoMaquinaria, configurarUmbrales, actualizarRolUsuario } from '@/actions'
 import { TableSkeleton } from '@/components/ui/LoadingSkeleton'
@@ -108,24 +109,11 @@ export default function ConfiguracionPage() {
     setOpenSections(prev => ({ ...prev, [key]: !prev[key] }))
   }
 
-  // ── Inicialización ──
-  useEffect(() => {
-    if (!roleLoading && isAdmin) {
-      Promise.all([fetchAlertas(), fetchConfig()])
-      fetchFrentes()
-      fetchTiposMaquinaria()
-      fetchUsuarios()
-    }
-  }, [roleLoading, isAdmin])
-
-  if (roleLoading) return <div className="p-8 text-center text-gray-500">Verificando permisos...</div>
-  if (!isAdmin) return null
-
   // ===================================================================
   // Alertas por Correo (funcionalidad existente)
   // ===================================================================
 
-  async function fetchAlertas() {
+  const fetchAlertas = useCallback(async () => {
     try {
       const res = await fetch('/api/alertas')
       const data = await res.json()
@@ -136,9 +124,9 @@ export default function ConfiguracionPage() {
     } finally {
       setLoadingAlertas(false)
     }
-  }
+  }, [addToast]);
 
-  async function fetchConfig() {
+  const fetchConfig = useCallback(async () => {
     try {
       const { data } = await supabase
         .from('configuracion_alertas')
@@ -164,7 +152,7 @@ export default function ConfiguracionPage() {
     } catch (err) {
       // Tabla no existe o sin datos — usar valores default
     }
-  }
+  }, [supabase]);
 
   async function guardarConfig(e) {
     e.preventDefault()
@@ -202,7 +190,7 @@ export default function ConfiguracionPage() {
   // Frentes de Trabajo (CRUD)
   // ===================================================================
 
-  async function fetchFrentes() {
+  const fetchFrentes = useCallback(async () => {
     setLoadingFrentes(true)
     const { data } = await supabase
       .from('frentes_trabajo')
@@ -210,7 +198,7 @@ export default function ConfiguracionPage() {
       .order('codigo', { ascending: true })
     setFrentes(data || [])
     setLoadingFrentes(false)
-  }
+  }, [supabase]);
 
   function abrirNuevoFrente() {
     setEditandoFrente(null)
@@ -256,7 +244,7 @@ export default function ConfiguracionPage() {
   // Tipos de Maquinaria (CRUD)
   // ===================================================================
 
-  async function fetchTiposMaquinaria() {
+  const fetchTiposMaquinaria = useCallback(async () => {
     setLoadingTipos(true)
     const { data } = await supabase
       .from('tipos_maquinaria')
@@ -264,7 +252,7 @@ export default function ConfiguracionPage() {
       .order('nombre', { ascending: true })
     setTiposMaq(data || [])
     setLoadingTipos(false)
-  }
+  }, [supabase]);
 
   function abrirNuevoTipo() {
     setEditandoTipo(null)
@@ -328,7 +316,7 @@ export default function ConfiguracionPage() {
   // Usuarios y Roles
   // ===================================================================
 
-  async function fetchUsuarios() {
+  const fetchUsuarios = useCallback(async () => {
     setLoadingUsuarios(true)
     try {
       const { data: perfiles } = await supabase
@@ -343,7 +331,7 @@ export default function ConfiguracionPage() {
     } finally {
       setLoadingUsuarios(false)
     }
-  }
+  }, [addToast, supabase]);
 
   async function handleCambiarRol(userId, nuevoRol) {
     setCambiandoRol(userId)
@@ -362,6 +350,20 @@ export default function ConfiguracionPage() {
   // ===================================================================
   // Render
   // ===================================================================
+
+  // Carga inicial (solo admin)
+  const cargarTodo = useCallback(() => {
+    fetchAlertas()
+    fetchConfig()
+    fetchFrentes()
+    fetchTiposMaquinaria()
+    fetchUsuarios()
+  }, [fetchAlertas, fetchConfig, fetchFrentes, fetchTiposMaquinaria, fetchUsuarios])
+  useCargaInicial(cargarTodo, !roleLoading && isAdmin)
+
+  // Después de todos los hooks (las reglas de React no permiten un return antes)
+  if (roleLoading) return <div className="p-8 text-center text-gray-500">Verificando permisos...</div>
+  if (!isAdmin) return null
 
   return (
     <div className="space-y-6">

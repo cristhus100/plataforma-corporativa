@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { useRole } from '@/context/RoleContext'
@@ -20,7 +20,10 @@ export default function PerfilPage() {
   const supabase = createClient()
   const { user, perfil, loading: roleLoading, actualizarNombrePerfil } = useRole()
 
-  const [nombreMostrar, setNombreMostrar] = useState('')
+  // null = el usuario no lo ha editado: se muestra el del perfil
+  const [nombreEditado, setNombreEditado] = useState(null)
+  const nombreMostrar = nombreEditado ?? perfil?.nombre_mostrar ?? ''
+  const setNombreMostrar = setNombreEditado
   const [guardandoPerfil, setGuardandoPerfil] = useState(false)
   const [perfilExito, setPerfilExito] = useState(null)
   const [perfilError, setPerfilError] = useState(null)
@@ -34,11 +37,6 @@ export default function PerfilPage() {
   const [passwordExito, setPasswordExito] = useState(null)
   const [passwordError, setPasswordError] = useState(null)
 
-  useEffect(() => {
-    if (perfil?.nombre_mostrar) {
-      setNombreMostrar(perfil.nombre_mostrar)
-    }
-  }, [perfil])
 
   async function handleGuardarPerfil(e) {
     e.preventDefault()

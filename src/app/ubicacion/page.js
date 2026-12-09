@@ -3,6 +3,7 @@
 export const dynamic = 'force-dynamic'
 
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
+import useCargaInicial from '@/hooks/useCargaInicial'
 import dynamicImport from 'next/dynamic'
 import { createClient } from '@/lib/supabase/client'
 import { useToast } from '@/context/ToastContext'
@@ -58,16 +59,12 @@ export default function UbicacionPage() {
       setMapReady(true)
     }
     fixLeafletIcons()
-    cargarPosiciones()
-    // Refrescar posiciones cada 30 segundos
-    intervalRef.current = setInterval(cargarPosiciones, 30000)
     return () => {
-      if (intervalRef.current) clearInterval(intervalRef.current)
       if (watchIdRef.current) navigator.geolocation.clearWatch(watchIdRef.current)
     }
   }, [])
 
-  async function cargarPosiciones() {
+  const cargarPosiciones = useCallback(async () => {
     try {
       setLoading(true)
       // Obtener maquinaria activa
@@ -126,7 +123,15 @@ export default function UbicacionPage() {
     } finally {
       setLoading(false)
     }
-  }
+  }, [addToast, supabase])
+
+  useCargaInicial(cargarPosiciones)
+
+  // Refrescar posiciones cada 30 segundos
+  useEffect(() => {
+    intervalRef.current = setInterval(cargarPosiciones, 30000)
+    return () => clearInterval(intervalRef.current)
+  }, [cargarPosiciones])
 
   // Activar GPS del navegador para registrar posición actual
   const activarGPSLocal = useCallback(() => {

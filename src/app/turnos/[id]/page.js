@@ -2,7 +2,8 @@
 
 export const dynamic = 'force-dynamic';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
+import { hoyColombia, sumarDias } from '@/lib/utils/fecha';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
@@ -32,7 +33,8 @@ import {
   X,
   History,
 } from 'lucide-react';
-import { useToast } from '@/context/ToastContext';
+import { useToast } from '@/context/ToastContext';
+
 import { cedulaDe } from '@/lib/utils/trabajador';
 
 export default function DetalleAsignacionPage() {
@@ -67,11 +69,8 @@ export default function DetalleAsignacionPage() {
         setTiposTurno(tipos);
 
         // Cargar asistencia reciente de este trabajador (últimos 7 días)
-        const hoy = new Date();
-        const hace7dias = new Date(hoy);
-        hace7dias.setDate(hoy.getDate() - 7);
-        const fechaInicio = hace7dias.toISOString().split('T')[0];
-        const fechaFin = hoy.toISOString().split('T')[0];
+        const fechaFin = hoyColombia();
+        const fechaInicio = sumarDias(fechaFin, -7);
 
         const { data: asistencia } = await supabase
           .from('registro_asistencia_turno')
@@ -92,7 +91,7 @@ export default function DetalleAsignacionPage() {
       }
     }
     cargarDatos();
-  }, [params.id]);
+  }, [addToast, params.id, supabase]);
 
   const handleEliminar = async () => {
     setEliminando(true);

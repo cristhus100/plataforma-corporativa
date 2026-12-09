@@ -103,7 +103,7 @@ export default function ContabilidadDashboard() {
       }
     }
     loadData();
-  }, [supabase]);
+  }, [addToast, supabase]);
 
   if (loading) {
     return <div className="space-y-6"><StatsCardSkeleton count={4} /></div>;
