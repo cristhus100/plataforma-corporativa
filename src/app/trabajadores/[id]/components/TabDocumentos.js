@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { Upload, FileText, Download, Trash2, Calendar, AlertTriangle, X, Plus, ToggleLeft, ToggleRight } from 'lucide-react';
 import { useToast } from '@/context/ToastContext';
+import { registrarDocumento, eliminarDocumento } from '@/actions/registros';
 import { rutaArchivoUnica } from '@/lib/utils/archivos';
 
 export default function TabDocumentos({ trabajadorId, isAdmin = false }) {
@@ -104,24 +105,23 @@ export default function TabDocumentos({ trabajadorId, isAdmin = false }) {
 
       if (uploadError) throw uploadError;
 
-      const { error: dbError } = await supabase
-        .from('documentos_trabajadores')
-        .insert([{
-          trabajador_id: trabajadorId,
-          tipo_documento_id: parseInt(formData.tipo_documento_id),
-          nombre_archivo: formData.archivo.name,
-          ruta_archivo: fileName,
-          tamano_bytes: formData.archivo.size,
-          tipo_mime: formData.archivo.type,
-          numero_documento: formData.numero_documento || null,
-          fecha_emision: formData.fecha_emision || null,
-          fecha_vencimiento: formData.noVence ? null : (formData.fecha_vencimiento || null),
-          observaciones: formData.observaciones || null,
-        }]);
+      // El registro se guarda en el servidor (valida datos y que la ruta sea de este equipo)
+      const res = await registrarDocumento('trabajador', {
+        entidadId: trabajadorId,
+        tipo_documento_id: formData.tipo_documento_id,
+        ruta: fileName,
+        nombre_archivo: formData.archivo.name,
+        tamano_bytes: formData.archivo.size,
+        tipo_mime: formData.archivo.type,
+        numero_documento: formData.numero_documento,
+        fecha_emision: formData.fecha_emision,
+        fecha_vencimiento: formData.noVence ? null : formData.fecha_vencimiento,
+        observaciones: formData.observaciones,
+      });
 
-      if (dbError) {
+      if (res?.error) {
         await supabase.storage.from('documentos-trabajadores').remove([fileName]);
-        throw dbError;
+        throw new Error(res.error);
       }
 
       addToast('Documento subido correctamente', { type: 'success' });
@@ -159,18 +159,9 @@ export default function TabDocumentos({ trabajadorId, isAdmin = false }) {
 
   const handleEliminar = async (doc) => {
     try {
-      if (doc.ruta_archivo) {
-        await supabase.storage
-          .from('documentos-trabajadores')
-          .remove([doc.ruta_archivo]);
-      }
-
-      const { error } = await supabase
-        .from('documentos_trabajadores')
-        .delete()
-        .eq('id', doc.id);
-
-      if (error) throw error;
+      // Borra el registro y luego el archivo, en el servidor
+      const res = await eliminarDocumento('trabajador', doc.id);
+      if (res?.error) throw new Error(res.error);
 
       addToast('Documento eliminado', { type: 'success' });
       cargarDatos();

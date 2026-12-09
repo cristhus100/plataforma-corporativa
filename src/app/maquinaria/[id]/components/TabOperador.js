@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase/client';
 import { getNombreCompleto } from '@/lib/utils/trabajador';
 import { User, Search, X, Check, UserCheck, Calendar, Loader2 } from 'lucide-react';
 import { useToast } from '@/context/ToastContext';
+import { asignarOperadorMaquinaria } from '@/actions/registros';
 
 export default function TabOperador({ maquinaria, onUpdate, isAdmin = false }) {
   const { addToast } = useToast();
@@ -76,15 +77,9 @@ export default function TabOperador({ maquinaria, onUpdate, isAdmin = false }) {
   const asignarOperador = async (trabajadorId) => {
     setAsignando(true);
     try {
-      const { error } = await supabase
-        .from('maquinaria')
-        .update({
-          operador_id: trabajadorId,
-          operador_asignado_desde: new Date().toISOString().split('T')[0],
-        })
-        .eq('id', maquinaria.id);
-
-      if (error) throw error;
+      // Fecha de Colombia y validación del trabajador en el servidor
+      const res = await asignarOperadorMaquinaria(maquinaria.id, trabajadorId);
+      if (res?.error) throw new Error(res.error);
       setShowSelector(false);
       setBuscando('');
       if (onUpdate) onUpdate();
@@ -98,7 +93,8 @@ export default function TabOperador({ maquinaria, onUpdate, isAdmin = false }) {
   const desasignarOperador = async () => {
     setAsignando(true);
     try {
-      await supabase.from('maquinaria').update({ operador_id: null, operador_asignado_desde: null }).eq('id', maquinaria.id);
+      const res = await asignarOperadorMaquinaria(maquinaria.id, null);
+      if (res?.error) throw new Error(res.error);
       setOperador(null);
       addToast('Operador desasignado', { type: 'success' });
       if (onUpdate) onUpdate();

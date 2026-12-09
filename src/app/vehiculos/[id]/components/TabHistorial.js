@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { useToast } from '@/context/ToastContext';
+import { registrarMantenimiento } from '@/actions/registros';
 import { formatearFecha, formatearMoneda } from '@/lib/utils/maquinaria';
 import {
   Wrench,
@@ -150,20 +151,19 @@ export default function TabHistorial({ vehiculoId, vehiculo, isAdmin = false }) 
 
     try {
       setSaving(true);
-      const payload = {
-        vehiculo_id: vehiculoId,
+      // Se guarda en el servidor con validación (antes, insert directo desde el navegador)
+      const res = await registrarMantenimiento('vehiculo', {
+        entidadId: vehiculoId,
         tipo,
-        titulo: form.titulo.trim(),
-        descripcion: form.descripcion.trim(),
+        titulo: form.titulo,
+        descripcion: form.descripcion,
         fecha: form.fecha || hoyStr,
-        kilometraje: form.kilometraje ? parseFloat(form.kilometraje) : null,
-        operador_nombre: form.operador_nombre.trim(),
-        costo: form.costo ? parseFloat(form.costo) : null,
-        proveedor: form.proveedor.trim(),
-      };
-
-      const { error } = await supabase.from('mantenimientos_vehiculos').insert([payload]);
-      if (error) throw error;
+        lectura: form.kilometraje,
+        operador_nombre: form.operador_nombre,
+        costo: form.costo,
+        proveedor: form.proveedor,
+      });
+      if (res?.error) throw new Error(res.error);
 
       setForm({ titulo: '', descripcion: '', fecha: hoyStr, kilometraje: '', operador_nombre: '', costo: '', proveedor: '' });
       setShowForm(false);

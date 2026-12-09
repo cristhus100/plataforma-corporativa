@@ -9,6 +9,7 @@ import { createClient } from '@/lib/supabase/client';
 import { useRole } from '@/context/RoleContext';
 import { formatCOP } from '@/lib/utils/nomina';
 import { useToast } from '@/context/ToastContext';
+import { actualizarNomina } from '@/actions/registros';
 import { Loader2, AlertTriangle, ArrowLeft, Save } from 'lucide-react';
 
 export default function EditarNominasPage() {
@@ -115,17 +116,9 @@ export default function EditarNominasPage() {
     setGuardadoExito(false);
 
     try {
-      const updates = {};
-      for (const [key, value] of Object.entries(form)) {
-        updates[key] = value;
-      }
-
-      const { error: err } = await supabase
-        .from('nominas')
-        .update(updates)
-        .eq('id', Number(trabajadorSeleccionado));
-
-      if (err) throw err;
+      // En el servidor: valida montos y bloquea períodos cerrados o nóminas pagadas
+      const res = await actualizarNomina(Number(trabajadorSeleccionado), form);
+      if (res?.error) throw new Error(res.error);
 
       setGuardadoExito(true);
       cargarDatos();

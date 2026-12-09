@@ -6,7 +6,7 @@ import { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
-import { getNombreCompleto, ESTADOS_TRABAJADOR, extraerSalario } from '@/lib/utils/trabajador';
+import { getNombreCompleto, ESTADOS_TRABAJADOR, extraerSalario, extraerBancario } from '@/lib/utils/trabajador';
 import { useRole } from '@/context/RoleContext';
 import TabDocumentos from './components/TabDocumentos';
 import { useToast } from '@/context/ToastContext';
@@ -48,15 +48,16 @@ export default function DetalleTrabajadorPage() {
           cargo:cargos(id, nombre),
           departamento_area:departamentos(id, nombre),
           frente_trabajo:frentes_trabajo!frente_trabajo_id(id, codigo, nombre),
-          trabajadores_salario(salario)
+          trabajadores_salario(salario),
+          trabajadores_bancario(banco, tipo_cuenta, numero_cuenta)
         `)
         .eq('id', trabajadorId)
         .single();
 
       if (error) throw error;
-      // trabajadores_salario solo devuelve datos a admin (RLS)
-      const { trabajadores_salario, ...resto } = data;
-      setTrabajador({ ...resto, salario: extraerSalario(trabajadores_salario) });
+      // trabajadores_salario y trabajadores_bancario solo devuelven datos a admin (RLS)
+      const { trabajadores_salario, trabajadores_bancario, ...resto } = data;
+      setTrabajador({ ...resto, ...extraerBancario(trabajadores_bancario), salario: extraerSalario(trabajadores_salario) });
     } catch (err) {
       console.error('Error cargando trabajador:', err);
       addToast('Error al cargar datos del trabajador', { type: 'error' })
@@ -449,12 +450,15 @@ function TabLaboral({ trabajador, antiguedad, formatearFecha, formatearMoneda, c
           <InfoRow label="Caja de Compensación" value={trabajador.caja_compensacion} />
         </dl>
 
+        {/* Datos bancarios: solo admin (tabla trabajadores_bancario) */}
+        {mostrarSalario && (<>
         <h3 className="text-lg font-semibold text-gray-900 mb-4 mt-8">Información Bancaria</h3>
         <dl>
           <InfoRow label="Banco" value={trabajador.banco} />
           <InfoRow label="Tipo de Cuenta" value={trabajador.tipo_cuenta} />
           <InfoRow label="Número de Cuenta" value={trabajador.numero_cuenta} />
         </dl>
+        </>)}
       </div>
     </div>
   );

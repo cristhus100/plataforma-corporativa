@@ -91,6 +91,41 @@ export async function guardarSalario(supabase, trabajadorId, salario) {
   if (error) throw error;
 }
 
+/** Campos que viven en trabajadores_bancario (solo admin), no en trabajadores. */
+export const CAMPOS_BANCARIOS = ['banco', 'tipo_cuenta', 'numero_cuenta'];
+
+/**
+ * Lee la relación trabajadores_bancario (objeto o arreglo de 1) devuelta por
+ * Supabase. Para un usuario no admin la RLS devuelve vacío → campos null.
+ */
+export function extraerBancario(relacion) {
+  const fila = Array.isArray(relacion) ? relacion[0] : relacion;
+  return {
+    banco: fila?.banco ?? null,
+    tipo_cuenta: fila?.tipo_cuenta ?? null,
+    numero_cuenta: fila?.numero_cuenta ?? null,
+  };
+}
+
+/**
+ * Guarda los datos bancarios en la tabla solo-admin. Solo toca los campos
+ * presentes en `datos` (undefined = no enviado); null vacía el campo.
+ */
+export async function guardarDatosBancarios(supabase, trabajadorId, datos) {
+  const fila = {};
+  for (const k of CAMPOS_BANCARIOS) {
+    if (datos?.[k] !== undefined) fila[k] = datos[k] === '' ? null : datos[k];
+  }
+  if (Object.keys(fila).length === 0) return;
+  const { error } = await supabase
+    .from('trabajadores_bancario')
+    .upsert(
+      { trabajador_id: Number(trabajadorId), ...fila, updated_at: new Date().toISOString() },
+      { onConflict: 'trabajador_id' }
+    );
+  if (error) throw error;
+}
+
 export function getNombreCorto(trabajador) {
   const nombre = getPrimerNombre(trabajador);
   const apellido = getPrimerApellido(trabajador);

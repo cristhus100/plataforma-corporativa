@@ -14,7 +14,8 @@ import { verificarAdmin, formatearError, validate } from './helpers'
 import { z } from 'zod'
 import { hoyColombia } from '@/lib/utils/fecha'
 import { trabajadorSchema } from '@/lib/validaciones/trabajador'
-import { guardarSalario } from '@/lib/utils/trabajador'
+import { guardarSalario, guardarDatosBancarios } from '@/lib/utils/trabajador'
+import { ocultarDatosSensibles } from '@/lib/utils/historial'
 import { maquinariaSchema } from '@/lib/validaciones/maquinaria'
 import { vehiculoSchema } from '@/lib/validaciones/vehiculo'
 import { anuncioSchema } from '@/lib/validaciones/anuncio'
@@ -33,8 +34,8 @@ export async function crearTrabajador(formData) {
 
     const validacion = await validate(trabajadorSchema, formData)
     if (!validacion.success) throw new Error(validacion.error)
-    // El salario vive en trabajadores_salario (solo admin), no en trabajadores
-    const { salario, ...resto } = validacion.data
+    // Salario y datos bancarios viven en tablas solo admin, no en trabajadores
+    const { salario, banco, tipo_cuenta, numero_cuenta, ...resto } = validacion.data
     const datos = {
       ...resto,
       tipo_documento: resto.tipo_documento || 'CC',
@@ -50,6 +51,7 @@ export async function crearTrabajador(formData) {
     if (error) throw error
 
     await guardarSalario(supabase, data.id, salario)
+    await guardarDatosBancarios(supabase, data.id, { banco, tipo_cuenta, numero_cuenta })
 
     revalidatePath('/trabajadores')
     return { success: true, id: data.id }
@@ -67,7 +69,7 @@ export async function actualizarTrabajador(id, formData, opciones = {}) {
 
     const validacion = await validate(trabajadorSchema, formData)
     if (!validacion.success) throw new Error(validacion.error)
-    const { salario, ...datos } = validacion.data
+    const { salario, banco, tipo_cuenta, numero_cuenta, ...datos } = validacion.data
     // undefined = no enviado (no se toca); null = vaciar el campo
     Object.keys(datos).forEach(k => { if (datos[k] === undefined) delete datos[k] })
 
@@ -79,10 +81,12 @@ export async function actualizarTrabajador(id, formData, opciones = {}) {
     if (error) throw error
 
     await guardarSalario(supabase, id, salario)
+    await guardarDatosBancarios(supabase, id, { banco, tipo_cuenta, numero_cuenta })
 
-    // Historial de cambios (visible para todos: la pantalla nunca incluye montos de salario)
+    // Historial de cambios: lo ve cualquier usuario con sesión, así que
+    // nunca debe llevar salario ni datos bancarios (se ocultan también aquí)
     const descripcion = typeof opciones.descripcionHistorial === 'string'
-      ? opciones.descripcionHistorial.trim().slice(0, 2000)
+      ? ocultarDatosSensibles(opciones.descripcionHistorial).trim().slice(0, 2000)
       : ''
     if (descripcion) {
       const { error: errHist } = await supabase.from('historial_trabajadores').insert({

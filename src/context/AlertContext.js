@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { createClient } from '@/lib/supabase/client'
+import { descartarAlerta } from '@/actions/registros'
 
 const POLL_INTERVAL_MS = 5 * 60 * 1000 // 5 minutos
 
@@ -83,7 +84,9 @@ export function AlertProvider({ children }) {
     if (!supabase) return
 
     try {
-      await supabase.from('alertas_suprimidas').insert([{ entidad_id: entidadId }])
+      // En el servidor: solo admin puede descartar alertas (antes fallaba en silencio)
+      const res = await descartarAlerta(entidadId)
+      if (res?.error) throw new Error(res.error)
       setSuprimidas((prev) => [...prev, String(entidadId)])
     } catch (err) {
       console.error('Error descartando alerta:', err)

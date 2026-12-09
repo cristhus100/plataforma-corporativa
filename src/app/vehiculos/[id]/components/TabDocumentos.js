@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { Upload, FileText, Download, Trash2, Calendar, AlertTriangle, X, Plus } from 'lucide-react';
 import { useToast } from '@/context/ToastContext';
+import { registrarDocumento, eliminarDocumento } from '@/actions/registros';
 import { rutaArchivoUnica } from '@/lib/utils/archivos';
 
 export default function TabDocumentos({ vehiculoId, isAdmin = false }) {
@@ -106,21 +107,23 @@ export default function TabDocumentos({ vehiculoId, isAdmin = false }) {
 
       if (uploadError) throw uploadError;
 
-      const { error: dbError } = await supabase
-        .from('documentos_vehiculos')
-        .insert([{
-          vehiculo_id: vehiculoId,
-          tipo_documento_id: parseInt(formData.tipo_documento_id),
-          numero_documento: formData.numero_documento || null,
-          fecha_emision: formData.fecha_emision || null,
-          fecha_vencimiento: formData.noVence ? null : (formData.fecha_vencimiento || null),
-          archivo_url: fileName,
-          observaciones: formData.observaciones || null,
-        }]);
+      // El registro se guarda en el servidor (valida datos y que la ruta sea de este equipo)
+      const res = await registrarDocumento('vehiculo', {
+        entidadId: vehiculoId,
+        tipo_documento_id: formData.tipo_documento_id,
+        ruta: fileName,
+        nombre_archivo: formData.archivo.name,
+        tamano_bytes: formData.archivo.size,
+        tipo_mime: formData.archivo.type,
+        numero_documento: formData.numero_documento,
+        fecha_emision: formData.fecha_emision,
+        fecha_vencimiento: formData.noVence ? null : formData.fecha_vencimiento,
+        observaciones: formData.observaciones,
+      });
 
-      if (dbError) {
+      if (res?.error) {
         await supabase.storage.from('documentos-vehiculos').remove([fileName]);
-        throw dbError;
+        throw new Error(res.error);
       }
 
       addToast('Documento subido correctamente', { type: 'success' });
@@ -158,18 +161,9 @@ export default function TabDocumentos({ vehiculoId, isAdmin = false }) {
 
   const handleEliminar = async (doc) => {
     try {
-      if (doc.archivo_url) {
-        await supabase.storage
-          .from('documentos-vehiculos')
-          .remove([doc.archivo_url]);
-      }
-
-      const { error } = await supabase
-        .from('documentos_vehiculos')
-        .delete()
-        .eq('id', doc.id);
-
-      if (error) throw error;
+      // Borra el registro y luego el archivo, en el servidor
+      const res = await eliminarDocumento('vehiculo', doc.id);
+      if (res?.error) throw new Error(res.error);
 
       addToast('Documento eliminado', { type: 'success' });
       cargarDatos();

@@ -4,6 +4,8 @@ import { useState, useEffect, useCallback } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { Camera, X, Upload, Star, Trash2, ImageOff, Loader2 } from 'lucide-react';
 import { useToast } from '@/context/ToastContext';
+import { registrarFotoMaquinaria, eliminarFotoMaquinaria, marcarFotoPrincipal } from '@/actions/registros';
+import { rutaArchivoUnica } from '@/lib/utils/archivos';
 
 export default function TabFotos({ maquinariaId, isAdmin = false }) {
   const { addToast, confirm } = useToast();
@@ -51,8 +53,8 @@ export default function TabFotos({ maquinariaId, isAdmin = false }) {
     setUploading(true);
 
     try {
-      const fileExt = selectedFile.name.split('.').pop();
-      const fileName = `maquinaria/${maquinariaId}/${Date.now()}.${fileExt}`;
+      // Ruta con extensión saneada (antes se usaba la extensión tal cual)
+      const fileName = rutaArchivoUnica(`maquinaria/${maquinariaId}`, selectedFile.name);
 
       const { error: uploadError } = await supabase.storage
         .from('fotos-maquinaria')
@@ -60,21 +62,17 @@ export default function TabFotos({ maquinariaId, isAdmin = false }) {
 
       if (uploadError) throw uploadError;
 
-      const esPrimera = fotos.length === 0;
+      // El registro (y si es la foto principal) se decide en el servidor
+      const res = await registrarFotoMaquinaria({
+        maquinariaId,
+        ruta: fileName,
+        nombre_original: selectedFile.name,
+        descripcion,
+      });
 
-      const { error: dbError } = await supabase
-        .from('fotos_maquinaria')
-        .insert([{
-          maquinaria_id: maquinariaId,
-          ruta_archivo: fileName,
-          nombre_original: selectedFile.name,
-          descripcion: descripcion || null,
-          es_principal: esPrimera,
-        }]);
-
-      if (dbError) {
+      if (res?.error) {
         await supabase.storage.from('fotos-maquinaria').remove([fileName]);
-        throw dbError;
+        throw new Error(res.error);
       }
 
       setSelectedFile(null);
@@ -94,10 +92,8 @@ export default function TabFotos({ maquinariaId, isAdmin = false }) {
     if (!ok) return;
 
     try {
-      if (foto.ruta_archivo) {
-        await supabase.storage.from('fotos-maquinaria').remove([foto.ruta_archivo]);
-      }
-      await supabase.from('fotos_maquinaria').delete().eq('id', foto.id);
+      const res = await eliminarFotoMaquinaria(foto.id);
+      if (res?.error) throw new Error(res.error);
       addToast('Foto eliminada', { type: 'success' });
       cargarFotos();
     } catch (error) {
@@ -106,8 +102,8 @@ export default function TabFotos({ maquinariaId, isAdmin = false }) {
   };
 
   const setPrincipal = async (fotoId) => {
-    await supabase.from('fotos_maquinaria').update({ es_principal: false }).eq('maquinaria_id', maquinariaId);
-    await supabase.from('fotos_maquinaria').update({ es_principal: true }).eq('id', fotoId);
+    const res = await marcarFotoPrincipal(maquinariaId, fotoId);
+    if (res?.error) addToast(res.error, { type: 'error' });
     cargarFotos();
   };
 

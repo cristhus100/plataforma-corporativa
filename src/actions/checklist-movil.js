@@ -182,8 +182,29 @@ export async function guardarChecklistMovil(datos) {
     const validacion = await validate(checklistSchema, datos)
     if (!validacion.success) return { success: false, error: validacion.error }
 
-    const { maquinariaId, operador_nombre, items, observaciones } = validacion.data
-    const supabase = createServiceClient()
+    return await aplicarChecklist(createServiceClient(), validacion.data)
+  } catch (err) {
+    return fallo('guardarChecklistMovil', err)
+  }
+}
+
+/**
+ * Lo mismo, desde el panel de administración (pestaña Checklist diario).
+ * Usa la sesión del admin (RLS) en vez de la service role.
+ */
+export async function guardarChecklistAdmin(datos) {
+  try {
+    const { supabase } = await verificarAdmin()
+    const validacion = await validate(checklistSchema, datos)
+    if (!validacion.success) return { success: false, error: validacion.error }
+    return await aplicarChecklist(supabase, validacion.data)
+  } catch (err) {
+    return fallo('guardarChecklistAdmin', err, err instanceof Error ? err.message : ERROR_GENERICO)
+  }
+}
+
+// Núcleo compartido: checklist del día + último checklist en la máquina
+async function aplicarChecklist(supabase, { maquinariaId, operador_nombre, items, observaciones }) {
     const hoy = hoyColombia()
 
     const { data: maquina } = await supabase
@@ -226,9 +247,6 @@ export async function guardarChecklistMovil(datos) {
     revalidatePath('/maquinaria')
 
     return { success: true }
-  } catch (err) {
-    return fallo('guardarChecklistMovil', err)
-  }
 }
 
 /**

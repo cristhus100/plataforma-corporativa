@@ -8,7 +8,7 @@ import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
 import { useRole } from '@/context/RoleContext';
 import { useToast } from '@/context/ToastContext';
-import { extraerSalario } from '@/lib/utils/trabajador';
+import { extraerSalario, extraerBancario } from '@/lib/utils/trabajador';
 import { actualizarTrabajador } from '@/actions';
 
 export default function EditarTrabajadorPage() {
@@ -94,7 +94,7 @@ export default function EditarTrabajadorPage() {
 
         const { data, error } = await supabase
           .from('trabajadores')
-          .select('*, cargo:cargos(id, nombre), departamento_area:departamentos(id, nombre), trabajadores_salario(salario)')
+          .select('*, cargo:cargos(id, nombre), departamento_area:departamentos(id, nombre), trabajadores_salario(salario), trabajadores_bancario(banco, tipo_cuenta, numero_cuenta)')
           .eq('id', trabajadorId)
           .single();
 
@@ -146,9 +146,9 @@ export default function EditarTrabajadorPage() {
             arl: data.arl || '',
             afp: data.afp || '',
             caja_compensacion: data.caja_compensacion || '',
-            banco: data.banco || '',
-            tipo_cuenta: data.tipo_cuenta || '',
-            numero_cuenta: data.numero_cuenta || '',
+            banco: extraerBancario(data.trabajadores_bancario).banco || '',
+            tipo_cuenta: extraerBancario(data.trabajadores_bancario).tipo_cuenta || '',
+            numero_cuenta: extraerBancario(data.trabajadores_bancario).numero_cuenta || '',
             nivel_educativo: data.nivel_educativo || '',
             profesion: data.profesion || '',
             rh: data.rh || '',
@@ -300,8 +300,8 @@ export default function EditarTrabajadorPage() {
 
       // El historial es visible para todos: nunca escribir montos de salario
       const descripcionHistorial = cambios
-        .map((c) => c.campo === 'Salario'
-          ? 'Salario: (actualizado)'
+        .map((c) => ['Salario', 'Banco', 'Tipo de Cuenta', 'Número de Cuenta'].includes(c.campo)
+          ? `${c.campo}: (actualizado)`
           : `${c.campo}: "${c.valor_anterior}" → "${c.valor_nuevo}"`)
         .join(' | ');
 

@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { formatearFecha } from '@/lib/utils/maquinaria';
 import { useToast } from '@/context/ToastContext';
+import { guardarChecklistAdmin } from '@/actions/checklist-movil';
 import { CHECKLIST_ITEMS, ESTADOS_CHECKLIST } from '@/lib/utils/checklist';
 import QRCode from 'qrcode';
 import { urlQrCabina, esOrigenLocal } from '@/lib/utils/qr';
@@ -133,27 +134,14 @@ export default function TabChecklistDiario({ maquinariaId, maquinaria, onUpdate,
 
     setGuardando(true);
     try {
-      const { error: errInsert } = await supabase
-        .from('checklist_diario_maquinaria')
-        .insert([{
-          maquinaria_id: maquinariaId,
-          operador_nombre: operador.trim(),
-          fecha: hoy,
-          horometro: maquinaria?.horometro_actual || null,
-          ...items,
-          total_fallas: totalFallas,
-          observaciones: observaciones.trim() || null,
-        }]);
-
-      if (errInsert) throw errInsert;
-
-      // Update ultimo_checklist_diario on maquinaria
-      const { error: errMaq } = await supabase
-        .from('maquinaria')
-        .update({ ultimo_checklist_diario: hoy })
-        .eq('id', maquinariaId);
-
-      if (errMaq) throw errMaq;
+      // Misma lógica que el QR de cabina, con la sesión del admin
+      const res = await guardarChecklistAdmin({
+        maquinariaId: Number(maquinariaId),
+        operador_nombre: operador.trim(),
+        items,
+        observaciones: observaciones.trim() || null,
+      });
+      if (!res?.success) throw new Error(res?.error || 'No se pudo guardar el checklist');
 
       addToast('Checklist diario guardado exitosamente', { type: 'success' });
       setShowForm(false);
@@ -163,7 +151,7 @@ export default function TabChecklistDiario({ maquinariaId, maquinaria, onUpdate,
       cargarHistorial();
     } catch (err) {
       console.error('Error guardando checklist:', err);
-      addToast('Error al guardar el checklist', { type: 'error' });
+      addToast(err.message || 'Error al guardar el checklist', { type: 'error' });
     } finally {
       setGuardando(false);
     }
